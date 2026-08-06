@@ -4,4 +4,4 @@ install:
 
 
 compile:
-	g++ -c src/example.cpp -o gomoku
+	g++ -std=c++20 src/example.cpp -o gomoku
