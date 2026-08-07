@@ -68,6 +68,30 @@ bool checkPlayerWinning(std::vector< std::vector<short> >& board, int player){
 			}
 		}
 	}
+	for (size_t i = 0; i < board.size() - 5; i++) {
+		for (size_t j = 0; j < board.size() - 5; j++){
+			if (board[i][j] == player && 
+				board[i + 1][j + 1] == player &&
+				board[i + 2][j + 2] == player &&
+				board[i + 3][j + 3] == player &&
+				board[i + 4][j + 4] == player
+			) {
+				return true;
+			}
+		}
+	}
+	for (size_t i = 5; i < board.size(); i++) {
+		for (size_t j = 0; j < board.size() - 5; j++){
+			if (board[i][j] == player && 
+				board[i - 1][j + 1] == player &&
+				board[i - 2][j + 2] == player &&
+				board[i - 3][j + 3] == player &&
+				board[i - 4][j + 4] == player
+			) {
+				return true;
+			}
+		}
+	}
 	return false;
 }
 
@@ -166,8 +190,8 @@ int launchGame(){
 			{
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
-					std::cout << px.x << " " << px.y << std::endl;
 					board = updateBorad(board, px, turn, winner);
+					drawBorad(board, window);
 					if (winner == 1){
 						std::cout << "White win!" << std::endl;
 						sf::sleep(sf::seconds(1));
@@ -179,20 +203,14 @@ int launchGame(){
 						window.close();
 						return 0;
 					} 
-					drawBorad(board, window);
 				}
 			}
 		}
-
 		window.clear(sf::Color(255, 229, 204));
-
-		
 		drawBorad(board, window);
-
 		sf::sleep(sf::milliseconds(50)); // Hide
 		window.display();
 	}
-
 	return 0;
 }
 
