@@ -1,6 +1,8 @@
 # include <SFML/Graphics.hpp>
 # include <vector>
 # include <iostream>
+# include <random>
+
 
 
 class Game {
@@ -106,44 +108,90 @@ int checkWinning(std::vector< std::vector<short> >& board) {
 	}
 }
 
+struct position{
+	int x;
+	int y;
+};
 
-std::vector< std::vector<short> > updateBorad(std::vector< std::vector<short> >& board, sf::Vector2i& px, int& turn, int& winner) {
-	
-	int x = round((px.x - 20.f) / 40.0f);
-	int y = round((px.y - 20.f) / 40.0f);
+int randomGen(){
+	std::random_device rd;
+	std::mt19937 gen(rd());
+	std::uniform_int_distribution<> dis(0, 14);
+
+	return dis(gen);
+}
+
+position gomokuSolver(std::vector< std::vector<short> >& board){
+	position pos;
+	int x;
+	int y;
+
+	while (true) {
+		x = randomGen();
+		y = randomGen();
+		if (board[x][y] == 0){
+			break;
+		}
+	}
+	pos.x = x;
+	pos.y = y;
+	return pos;
+}
+
+
+// position gomokuSolver(std::vector< std::vector<short> >& board){
+// 	position pos;
+
+// 	pos.x = 10;
+// 	pos.y = 10;
+// 	return pos;
+// }
+
+std::vector< std::vector<short> > updateBorad(std::vector< std::vector<short> >& board, int x, int y, int& turn, int& winner, bool ai) {
 
 	if (board[x][y] == 0){
 		board[x][y] = turn;
 		std::cout << "Updated: " << x << " " << y << " to " << turn << std::endl;
 		if (turn == 1) {
 			turn = 2;
+			if (ai) {
+				position pos1 = gomokuSolver(board);
+				board[pos1.x][pos1.y] = turn;
+				turn = 1;
+			}
 		} else if (turn == 2){
 			turn = 1;
 		}
 	}
 	winner = checkWinning(board);
-
 	return board;
 }
 
 
-void drawGrid(sf::RenderWindow& window) {
-
-	for (size_t i = 0; i < 15; i++){
-		sf::RectangleShape line({600.f, 2.f});
-		line.setPosition({20.f * (i * 2 + 1), 0});
-		line.setFillColor(sf::Color::Black);
-		line.setOrigin({0.f, 0.f});
+void drawGridLine(sf::RenderWindow& window, bool vertical, float pos){
+	sf::RectangleShape line({600.f, 2.f});
+	if (vertical){
+		line.setPosition({pos, 0});
+	} else {
+		line.setPosition({0, pos});
+	}
+	line.setFillColor(sf::Color::Black);
+	line.setOrigin({0.f, 0.f});
+	if (vertical){
 		line.rotate(sf::degrees(90));
-		window.draw(line);
 	}
+	window.draw(line);
+}
 
+
+void drawGrid(sf::RenderWindow& window) {
 	for (size_t i = 0; i < 15; i++){
-		sf::RectangleShape line({600.f, 2.f});
-		line.setFillColor(sf::Color::Black);
-		line.setPosition({0, 20.f * (i * 2 + 1)});
-		window.draw(line);
+		drawGridLine(window, true, 20.f * (i * 2 + 1));
 	}
+	for (size_t i = 0; i < 15; i++){
+		drawGridLine(window, false, 20.f * (i * 2 + 1));
+	}
+	drawGridLine(window, true, 600.f);
 }
 
 
@@ -174,6 +222,23 @@ void drawBorad(std::vector< std::vector<short> >& board, sf::RenderWindow& windo
 }
 
 
+int winningHandler(sf::RenderWindow& window, int winner){
+	if (winner == 1){
+		std::cout << "White win!" << std::endl;
+		sf::sleep(sf::seconds(1));
+		window.close();
+		return true;
+	} else if (winner == 2){
+		std::cout << "Black win!" << std::endl;
+		sf::sleep(sf::seconds(1));
+		window.close();
+		return true;
+	} else {
+		return false;
+	} 
+}
+
+
 int launchGame(){
 	sf::RenderWindow window(sf::VideoMode({800, 600}), "Gomoku");
 
@@ -181,6 +246,7 @@ int launchGame(){
 
 	int turn = 1;
 	int winner = 0;
+	bool ai = false;
 
 	while (window.isOpen()){
 		while (const std::optional event = window.pollEvent()){
@@ -190,19 +256,18 @@ int launchGame(){
 			{
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
-					board = updateBorad(board, px, turn, winner);
+					
+					int x = round((px.x - 20.f) / 40.0f);
+					int y = round((px.y - 20.f) / 40.0f);
+					if (x > 14 || y > 14){
+						continue;
+					}
+
+					board = updateBorad(board, x, y, turn, winner, ai);
 					drawBorad(board, window);
-					if (winner == 1){
-						std::cout << "White win!" << std::endl;
-						sf::sleep(sf::seconds(1));
-						window.close();
+					if (winningHandler(window, winner)){
 						return 0;
-					} else if (winner == 2){
-						std::cout << "Black win!" << std::endl;
-						sf::sleep(sf::seconds(1));
-						window.close();
-						return 0;
-					} 
+					}
 				}
 			}
 		}
