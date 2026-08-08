@@ -11,6 +11,8 @@ class Solver{
         int _randomGen(unsigned int boardSize);
 
     public:
+        Solver();
+        ~Solver();
         Position solve(std::vector< std::vector<short> >& board);
 };
 

@@ -1,6 +1,12 @@
 # include "Solver.hpp"
 
 
+Solver::Solver(){}
+
+
+Solver::~Solver(){}
+
+
 int Solver::_randomGen(unsigned int boardSize){
     std::random_device rd;
 	std::mt19937 gen(rd());
