@@ -14,11 +14,11 @@ void print_board(std::vector< std::vector<short> >& _board){
 
 
 Gomoku::Gomoku(){
-    _boardSize = 15;
+    _boardSize = 19;
     _windowHeight = 600;
     _windowWidth = 800;
-    _circleSize = 16.f;
-    _gridSize = 40.f;
+    _circleSize = 0.85 * 0.5 * _windowHeight / _boardSize;
+    _gridSize = _windowHeight / _boardSize;
 
     _turn = 1;
     _winner = 0;
