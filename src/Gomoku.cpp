@@ -139,7 +139,6 @@ Position Gomoku::_gomokuSolver(){
 }
 
 
-
 bool Gomoku::capture(int x, int y){
 
 	// Horizontal
@@ -201,75 +200,6 @@ bool Gomoku::capture(int x, int y){
 	}
 	return false;
 }
-
-
-
-// bool Gomoku::beCaptured(int x, int y){
-
-// 	int opponent = 0;
-
-// 	if (_turn == 1) { opponent = 0;}
-// 	else if (_turn == 0){opponent = 1;}
-
-// 	// Horizontal
-// 	if ((x + 3 < static_cast<int>(_boardSize) && _board[x + 3][y] == _turn)
-// 		&& (_board[x + 1][y] != 0 && _board[x + 1][y] != _turn && _board[x + 2][y] != 0 && _board[x + 2][y] != _turn)){
-// 			_board[x + 1][y] = 0;
-// 			_board[x + 2][y] = 0;
-// 			return true;
-// 	}
-// 	if ((x - 3 > 0 && _board[x - 3][y] == _turn)
-// 		&& (_board[x - 1][y] != 0 && _board[x - 1][y] != _turn && _board[x - 2][y] != 0 && _board[x - 2][y] != _turn)){
-// 			_board[x - 1][y] = 0;
-// 			_board[x - 2][y] = 0;
-// 			return true;
-// 	}
-
-// 	// Vertical
-// 	if ((y + 3 < static_cast<int>(_boardSize) && _board[x][y + 3] == _turn)
-// 		&& (_board[x][y + 1] != 0 && _board[x][y + 1] != _turn && _board[x][y + 2] != 0 && _board[x][y + 2] != _turn)){
-// 			_board[x][y + 1] = 0;
-// 			_board[x][y + 2] = 0;
-// 			return true;
-// 	}
-// 	if ((y - 3 > 0 && _board[x][y - 3] == _turn)
-// 		&& (_board[x][y - 1] != 0 && _board[x][y - 1] != _turn && _board[x][y - 2] != 0 && _board[x][y - 2] != _turn)){
-// 			_board[x][y - 1] = 0;
-// 			_board[x][y - 2] = 0;
-// 			return true;
-// 	}
-
-// 	// Diagonal
-// 	if ((x + 3 < static_cast<int>(_boardSize) && y + 3 < static_cast<int>(_boardSize) && _board[x + 3][y + 3] == _turn)
-// 		&& 
-// 		(_board[x + 1][y + 1] != 0 && _board[x + 1][y + 1] != _turn && _board[x + 2][y + 2] != 0 && _board[x + 2][y + 2] != _turn)){
-// 			_board[x + 1][y + 1] = 0;
-// 			_board[x + 2][y + 2] = 0;
-// 			return true;
-// 	}
-// 	if ((x - 3 >= 0 && y - 3 >= 0 && _board[x - 3][y - 3] == _turn) 
-// 		&& 
-// 		(_board[x - 1][y - 1] != 0 && _board[x - 1][y - 1] != _turn && _board[x - 2][y - 2] != 0 && _board[x - 2][y - 2] != _turn)) {
-// 			_board[x - 1][y - 1] = 0;
-// 			_board[x - 2][y - 2] = 0;
-// 			return true;
-// 	}
-// 	if ((x + 3 < static_cast<int>(_boardSize) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
-// 		&& 
-// 		(_board[x + 1][y - 1] != 0 && _board[x + 1][y - 1] != _turn && _board[x + 2][y - 2] != 0 && _board[x + 2][y - 2] != _turn)){
-// 			_board[x + 1][y - 1] = 0;
-// 			_board[x + 2][y - 2] = 0;
-// 			return true;
-// 	}
-// 	if ((x - 3 >= 0 && y + 3 < static_cast<int>(_boardSize) && _board[x - 3][y + 3] == _turn)
-// 		&&
-// 		(_board[x - 1][y + 1] != 0 && _board[x - 1][y + 1] != _turn && _board[x - 2][y + 2] != 0 && _board[x - 2][y + 2] != _turn)){
-// 			_board[x - 1][y + 1] = 0;
-// 			_board[x - 2][y + 2] = 0;
-// 			return true;
-// 	}
-// 	return false;
-// }
 
 
 std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
@@ -395,7 +325,6 @@ int Gomoku::run(){
 					}
 					_board = _updateBorad(x, y);
 					_drawBorad();
-					
 					if (_winningHandler()){
 						return 0;
 					}
