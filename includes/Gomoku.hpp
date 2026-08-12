@@ -18,12 +18,11 @@ class Gomoku {
 
 
     private:
-
         std::vector< std::vector<short> > _board;
         sf::RenderWindow _window;
         Solver _solver;
 
-        int _boardSize;
+        unsigned int _boardSize;
 		unsigned int _windowHeight;
 		unsigned int _windowWidth;
 	    float _circleSize;
@@ -37,8 +36,6 @@ class Gomoku {
         bool _checkPlayerWinning(int player);
         int _checkWinning();
         int _winningHandler();
-
-        // int _randomGen();
 
         Position _gomokuSolver();
         std::vector< std::vector<short> > _updateBorad(int x, int y);

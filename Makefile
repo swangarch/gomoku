@@ -1,17 +1,44 @@
-# src= src/Gomoku.cpp \
-# 	src/main.cpp
+CPPC = c++
 
-compile:
-	g++ -std=c++20 src/Gomoku.cpp src/Solver.cpp src/main.cpp -o gomoku \
-		-I$$(brew --prefix sfml)/include -Iincludes\
-		-L$$(brew --prefix sfml)/lib \
-		-lsfml-graphics -lsfml-window -lsfml-system
+CFLAG = -Wall -Wextra -Werror -std=c++20
+
+INCLUDES = -Iincludes \
+		-I$$(brew --prefix sfml)/include \
+
+LINKS = -L$$(brew --prefix sfml)/lib \
+	-lsfml-graphics -lsfml-window -lsfml-system
+
+SRCS = src/Gomoku.cpp \
+	src/Solver.cpp \
+	src/main.cpp
+
+OBJS = $(SRCS:.cpp=.o)
+
+NAME = Gomoku
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+	$(CPPC) $(CFLAG) $(OBJS) $(LINKS) -o $(NAME)
+
+%.o:%.cpp
+	$(CPPC) $(INCLUDES) $(CFLAG) -c $< -o $@
+
+clean:
+	rm -f $(OBJS)
+
+fclean: clean
+	rm -f $(NAME)
+
+re: fclean all
 
 install-fedora:
-	sudo dnf install SFML-devel
+	sudo dnf install -y SFML-devel
 
 install-debian:
-	sudo apt-get install libsfml-dev
+	sudo apt-get install -y libsfml-dev
 
 install-mac:
 	brew install sfml -y
+
+.PHONY: all clean fclean re

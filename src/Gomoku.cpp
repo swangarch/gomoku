@@ -121,6 +121,10 @@ std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
 		_board[x][y] = _turn;
 		std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
+		_winner = _checkWinning();
+		if (_winner != 0){
+			return _board;
+		}
 		if (_turn == 1) {
 			_turn = 2;
 			if (_ai) {
@@ -184,6 +188,7 @@ void Gomoku::_drawBorad(){
 			_window.draw(shape);
 		}
 	}
+	_window.display();
 }
 
 
@@ -214,14 +219,15 @@ int Gomoku::run(){
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
 					
-					int x = round((px.x - _gridSize * 0.5) / _gridSize);
-					int y = round((px.y - _gridSize * 0.5) / _gridSize);
+					unsigned int x = round((px.x - _gridSize * 0.5) / _gridSize);
+					unsigned int y = round((px.y - _gridSize * 0.5) / _gridSize);
                     std::cout << x << " " << y << std::endl;
 					if (x > _boardSize - 1 || y > _boardSize - 1){
 						continue;
 					}
 					_board = _updateBorad(x, y);
 					_drawBorad();
+					
 					if (_winningHandler()){
 						return 0;
 					}
@@ -230,8 +236,6 @@ int Gomoku::run(){
 		}
 		_window.clear(sf::Color(255, 229, 204));
 		_drawBorad();
-		sf::sleep(sf::milliseconds(50));
-		_window.display();
 	}
 	return 0;
 }

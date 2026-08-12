@@ -2,8 +2,8 @@
 # define POSITION_HPP
 
 struct Position{
-	int x;
-	int y;
+	unsigned int x;
+	unsigned int y;
 };
 
 #endif
