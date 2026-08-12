@@ -22,7 +22,7 @@ Gomoku::Gomoku(){
 
     _turn = 1;
     _winner = 0;
-    _ai = true;
+    _ai = false;
 
     _board = this->_createBorad();
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
@@ -33,6 +33,12 @@ Gomoku::Gomoku(){
 Gomoku::~Gomoku(){
 
 }
+
+
+void Gomoku::useAI(bool ai){
+	_ai = ai;
+}
+
 
 std::vector< std::vector<short> > Gomoku::_createBorad(){
     std::vector< std::vector<short> > board;
@@ -48,67 +54,78 @@ std::vector< std::vector<short> > Gomoku::_createBorad(){
 }
 
 
-bool Gomoku::_checkPlayerWinning(int player){
-    for (size_t i = 0; i < _board.size() - 4; i++) {
-		for (size_t j = 0; j < _board.size(); j++){
-			if (_board[i][j] == player && 
-				_board[i + 1][j] == player &&
-				_board[i + 2][j] == player &&
-				_board[i + 3][j] == player &&
-				_board[i + 4][j] == player
-			) {
-				return true;
-			}
-		}
-	}
-	for (size_t i = 0; i < _board.size(); i++) {
-		for (size_t j = 0; j < _board.size() - 4; j++){
-			if (_board[i][j] == player && 
-				_board[i][j + 1] == player &&
-				_board[i][j + 2] == player &&
-				_board[i][j + 3] == player &&
-				_board[i][j + 4] == player
-			) {
-				return true;
-			}
-		}
-	}
-	for (size_t i = 0; i < _board.size() - 4; i++) {
-		for (size_t j = 0; j < _board.size() - 4; j++){
-			if (_board[i][j] == player && 
-				_board[i + 1][j + 1] == player &&
-				_board[i + 2][j + 2] == player &&
-				_board[i + 3][j + 3] == player &&
-				_board[i + 4][j + 4] == player
-			) {
-				return true;
-			}
-		}
-	}
-	for (size_t i = 5; i < _board.size(); i++) {
-		for (size_t j = 0; j < _board.size() - 4; j++){
-			if (_board[i][j] == player && 
-				_board[i - 1][j + 1] == player &&
-				_board[i - 2][j + 2] == player &&
-				_board[i - 3][j + 3] == player &&
-				_board[i - 4][j + 4] == player
-			) {
-				return true;
-			}
-		}
-	}
-	return false;
+int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
+    return (_checkPlayerWinning(player, x, y));
 }
 
 
-int Gomoku::_checkWinning(){
-    if (_checkPlayerWinning(1)){
-		return 1;
-	} else if (_checkPlayerWinning(2)){
-		return 2;
-	} else {
-		return 0;
+int Gomoku::_checkPlayerWinning(int player, unsigned int lastX, unsigned int lastY){
+
+	int minX = std::max(0, static_cast<int>(lastX) - 4);
+	int maxX = std::min(static_cast<int>(_boardSize) - 4, static_cast<int>(lastX) + 1);
+
+	int minY = std::max(0, static_cast<int>(lastY) - 4);
+	int maxY = std::min(static_cast<int>(_boardSize) - 4, static_cast<int>(lastY) + 1);
+
+	// Check row
+	for (int i = minX; i < maxX; i++){
+		bool win = true;
+		for (int j = i; j < 5 + i ; j++){
+			if (_board[j][lastY] != player){
+				win = false;
+				break;
+			}
+		}
+		if (win) { return player; }
 	}
+	// Check col
+	for (int i = minY; i < maxY; i++){
+		bool win = true;
+		for (int j = i; j < 5 + i ; j++){
+			if (_board[lastX][j] != player){
+				win = false;
+				break;
+			}
+		}
+		if (win) { return player; }
+	}
+	// Check diagonal 1
+	for (int i = minX; i < maxX; i++){
+		bool win = true;
+		for (int j = i; j < i + 5 ; j++){
+			int x = j;
+			int y = lastY - lastX + j;
+			if (y >= static_cast<int>(_boardSize) || y < 0){
+				// Out of bound
+				win = false;
+				break;
+			}
+			if (_board[x][y] != player){
+				win = false;
+				break;
+			}
+		}
+		if (win) { return player; }
+	}
+	// Check diagonal 2
+	for (int i = minX; i < maxX; i++){
+		bool win = true;
+		for (int j = i; j < i + 5 ; j++){
+			int x = j;
+			int y = lastY + lastX - j;
+			if (y >= static_cast<int>(_boardSize) || y < 0){
+				// Out of bound
+				win = false;
+				break;
+			}
+			if (_board[x][y] != player){
+				win = false;
+				break;
+			}
+		}
+		if (win) { return player; }
+	}
+	return 0;
 }
 
 
@@ -121,7 +138,7 @@ std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
 		_board[x][y] = _turn;
 		std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
-		_winner = _checkWinning();
+		_winner = _checkWinning(_turn, x, y);
 		if (_winner != 0){
 			return _board;
 		}
@@ -129,14 +146,16 @@ std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
 			_turn = 2;
 			if (_ai) {
 				Position pos1 = _gomokuSolver();
-				_board[pos1.x][pos1.y] = _turn;
+				x = pos1.x;
+				y = pos1.y;
+				_board[x][y] = _turn;
+				_winner = _checkWinning(_turn, x, y);
 				_turn = 1;
 			}
 		} else if (_turn == 2){
 			_turn = 1;
 		}
 	}
-	_winner = _checkWinning();
 	return _board;
 }
 
@@ -221,7 +240,7 @@ int Gomoku::run(){
 					
 					unsigned int x = round((px.x - _gridSize * 0.5) / _gridSize);
 					unsigned int y = round((px.y - _gridSize * 0.5) / _gridSize);
-                    std::cout << x << " " << y << std::endl;
+                    // std::cout << x << " " << y << std::endl;
 					if (x > _boardSize - 1 || y > _boardSize - 1){
 						continue;
 					}

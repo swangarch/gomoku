@@ -5,6 +5,7 @@
 # include <vector>
 # include <iostream>
 # include <random>
+# include <algorithm>
 # include "Solver.hpp"
 # include "Position.hpp"
 
@@ -15,6 +16,7 @@ class Gomoku {
         ~Gomoku();
 
         int run();
+        void useAI(bool ai);
 
 
     private:
@@ -33,8 +35,8 @@ class Gomoku {
 	    bool _ai;
 
         std::vector< std::vector<short> > _createBorad();
-        bool _checkPlayerWinning(int player);
-        int _checkWinning();
+        int _checkPlayerWinning(int player, unsigned int lastX, unsigned int lastY);
+        int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
         int _winningHandler();
 
         Position _gomokuSolver();
