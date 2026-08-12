@@ -34,10 +34,14 @@ class Gomoku {
 	    int _winner;
 	    bool _ai;
 
+        std::array<int, 2> _captureStone = {0, 0};
+
         std::vector< std::vector<short> > _createBorad();
         int _checkPlayerWinning(int player, unsigned int lastX, unsigned int lastY);
         int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
         int _winningHandler();
+
+        bool capture(int x, int y);
 
         Position _gomokuSolver();
         std::vector< std::vector<short> > _updateBorad(int x, int y);

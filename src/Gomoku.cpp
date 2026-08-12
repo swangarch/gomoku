@@ -27,6 +27,8 @@ Gomoku::Gomoku(){
     _board = this->_createBorad();
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _solver = Solver();
+
+	_captureStone = {0, 0};
 }
 
 
@@ -55,7 +57,10 @@ std::vector< std::vector<short> > Gomoku::_createBorad(){
 
 
 int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
-    return (_checkPlayerWinning(player, x, y));
+	if (_captureStone[0] >= 10) {return 1;} 
+	else if (_captureStone[1] >= 10) {return 2;}
+    
+	return (_checkPlayerWinning(player, x, y));
 }
 
 
@@ -134,9 +139,153 @@ Position Gomoku::_gomokuSolver(){
 }
 
 
+
+bool Gomoku::capture(int x, int y){
+
+	// Horizontal
+	if ((x + 3 < static_cast<int>(_boardSize) && _board[x + 3][y] == _turn)
+		&& (_board[x + 1][y] != 0 && _board[x + 1][y] != _turn && _board[x + 2][y] != 0 && _board[x + 2][y] != _turn)){
+			_board[x + 1][y] = 0;
+			_board[x + 2][y] = 0;
+			return true;
+	}
+	if ((x - 3 > 0 && _board[x - 3][y] == _turn)
+		&& (_board[x - 1][y] != 0 && _board[x - 1][y] != _turn && _board[x - 2][y] != 0 && _board[x - 2][y] != _turn)){
+			_board[x - 1][y] = 0;
+			_board[x - 2][y] = 0;
+			return true;
+	}
+
+	// Vertical
+	if ((y + 3 < static_cast<int>(_boardSize) && _board[x][y + 3] == _turn)
+		&& (_board[x][y + 1] != 0 && _board[x][y + 1] != _turn && _board[x][y + 2] != 0 && _board[x][y + 2] != _turn)){
+			_board[x][y + 1] = 0;
+			_board[x][y + 2] = 0;
+			return true;
+	}
+	if ((y - 3 > 0 && _board[x][y - 3] == _turn)
+		&& (_board[x][y - 1] != 0 && _board[x][y - 1] != _turn && _board[x][y - 2] != 0 && _board[x][y - 2] != _turn)){
+			_board[x][y - 1] = 0;
+			_board[x][y - 2] = 0;
+			return true;
+	}
+
+	// Diagonal
+	if ((x + 3 < static_cast<int>(_boardSize) && y + 3 < static_cast<int>(_boardSize) && _board[x + 3][y + 3] == _turn)
+		&& 
+		(_board[x + 1][y + 1] != 0 && _board[x + 1][y + 1] != _turn && _board[x + 2][y + 2] != 0 && _board[x + 2][y + 2] != _turn)){
+			_board[x + 1][y + 1] = 0;
+			_board[x + 2][y + 2] = 0;
+			return true;
+	}
+	if ((x - 3 >= 0 && y - 3 >= 0 && _board[x - 3][y - 3] == _turn) 
+		&& 
+		(_board[x - 1][y - 1] != 0 && _board[x - 1][y - 1] != _turn && _board[x - 2][y - 2] != 0 && _board[x - 2][y - 2] != _turn)) {
+			_board[x - 1][y - 1] = 0;
+			_board[x - 2][y - 2] = 0;
+			return true;
+	}
+	if ((x + 3 < static_cast<int>(_boardSize) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
+		&& 
+		(_board[x + 1][y - 1] != 0 && _board[x + 1][y - 1] != _turn && _board[x + 2][y - 2] != 0 && _board[x + 2][y - 2] != _turn)){
+			_board[x + 1][y - 1] = 0;
+			_board[x + 2][y - 2] = 0;
+			return true;
+	}
+	if ((x - 3 >= 0 && y + 3 < static_cast<int>(_boardSize) && _board[x - 3][y + 3] == _turn)
+		&&
+		(_board[x - 1][y + 1] != 0 && _board[x - 1][y + 1] != _turn && _board[x - 2][y + 2] != 0 && _board[x - 2][y + 2] != _turn)){
+			_board[x - 1][y + 1] = 0;
+			_board[x - 2][y + 2] = 0;
+			return true;
+	}
+	return false;
+}
+
+
+
+// bool Gomoku::beCaptured(int x, int y){
+
+// 	int opponent = 0;
+
+// 	if (_turn == 1) { opponent = 0;}
+// 	else if (_turn == 0){opponent = 1;}
+
+// 	// Horizontal
+// 	if ((x + 3 < static_cast<int>(_boardSize) && _board[x + 3][y] == _turn)
+// 		&& (_board[x + 1][y] != 0 && _board[x + 1][y] != _turn && _board[x + 2][y] != 0 && _board[x + 2][y] != _turn)){
+// 			_board[x + 1][y] = 0;
+// 			_board[x + 2][y] = 0;
+// 			return true;
+// 	}
+// 	if ((x - 3 > 0 && _board[x - 3][y] == _turn)
+// 		&& (_board[x - 1][y] != 0 && _board[x - 1][y] != _turn && _board[x - 2][y] != 0 && _board[x - 2][y] != _turn)){
+// 			_board[x - 1][y] = 0;
+// 			_board[x - 2][y] = 0;
+// 			return true;
+// 	}
+
+// 	// Vertical
+// 	if ((y + 3 < static_cast<int>(_boardSize) && _board[x][y + 3] == _turn)
+// 		&& (_board[x][y + 1] != 0 && _board[x][y + 1] != _turn && _board[x][y + 2] != 0 && _board[x][y + 2] != _turn)){
+// 			_board[x][y + 1] = 0;
+// 			_board[x][y + 2] = 0;
+// 			return true;
+// 	}
+// 	if ((y - 3 > 0 && _board[x][y - 3] == _turn)
+// 		&& (_board[x][y - 1] != 0 && _board[x][y - 1] != _turn && _board[x][y - 2] != 0 && _board[x][y - 2] != _turn)){
+// 			_board[x][y - 1] = 0;
+// 			_board[x][y - 2] = 0;
+// 			return true;
+// 	}
+
+// 	// Diagonal
+// 	if ((x + 3 < static_cast<int>(_boardSize) && y + 3 < static_cast<int>(_boardSize) && _board[x + 3][y + 3] == _turn)
+// 		&& 
+// 		(_board[x + 1][y + 1] != 0 && _board[x + 1][y + 1] != _turn && _board[x + 2][y + 2] != 0 && _board[x + 2][y + 2] != _turn)){
+// 			_board[x + 1][y + 1] = 0;
+// 			_board[x + 2][y + 2] = 0;
+// 			return true;
+// 	}
+// 	if ((x - 3 >= 0 && y - 3 >= 0 && _board[x - 3][y - 3] == _turn) 
+// 		&& 
+// 		(_board[x - 1][y - 1] != 0 && _board[x - 1][y - 1] != _turn && _board[x - 2][y - 2] != 0 && _board[x - 2][y - 2] != _turn)) {
+// 			_board[x - 1][y - 1] = 0;
+// 			_board[x - 2][y - 2] = 0;
+// 			return true;
+// 	}
+// 	if ((x + 3 < static_cast<int>(_boardSize) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
+// 		&& 
+// 		(_board[x + 1][y - 1] != 0 && _board[x + 1][y - 1] != _turn && _board[x + 2][y - 2] != 0 && _board[x + 2][y - 2] != _turn)){
+// 			_board[x + 1][y - 1] = 0;
+// 			_board[x + 2][y - 2] = 0;
+// 			return true;
+// 	}
+// 	if ((x - 3 >= 0 && y + 3 < static_cast<int>(_boardSize) && _board[x - 3][y + 3] == _turn)
+// 		&&
+// 		(_board[x - 1][y + 1] != 0 && _board[x - 1][y + 1] != _turn && _board[x - 2][y + 2] != 0 && _board[x - 2][y + 2] != _turn)){
+// 			_board[x - 1][y + 1] = 0;
+// 			_board[x - 2][y + 2] = 0;
+// 			return true;
+// 	}
+// 	return false;
+// }
+
+
 std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
 		_board[x][y] = _turn;
+
+		if (capture(x, y)) {
+			_captureStone[_turn - 1] += 2;
+			std::cout << _turn << " has captured stone "
+					<< " White " <<  _captureStone[0]
+					<< " Black " <<  _captureStone[1]
+					<< std::endl;
+			_winner = _checkWinning(_turn, x, y);
+			return _board;
+		}
+		
 		std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
 		_winner = _checkWinning(_turn, x, y);
 		if (_winner != 0){
