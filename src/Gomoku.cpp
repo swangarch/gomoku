@@ -119,64 +119,76 @@ Position Gomoku::_gomokuSolver(){
 
 bool Gomoku::capture(int x, int y){
 
+	bool captured = false;
+
 	// Horizontal
 	if ((x + 3 < static_cast<int>(SIZE) && _board[x + 3][y] == _turn)
 		&& (_board[x + 1][y] != 0 && _board[x + 1][y] != _turn && _board[x + 2][y] != 0 && _board[x + 2][y] != _turn)){
 			_board[x + 1][y] = 0;
 			_board[x + 2][y] = 0;
-			return true;
+			captured = true;
 	}
-	if ((x - 3 > 0 && _board[x - 3][y] == _turn)
+	else if ((x - 3 > 0 && _board[x - 3][y] == _turn)
 		&& (_board[x - 1][y] != 0 && _board[x - 1][y] != _turn && _board[x - 2][y] != 0 && _board[x - 2][y] != _turn)){
 			_board[x - 1][y] = 0;
 			_board[x - 2][y] = 0;
-			return true;
+			captured = true;
 	}
 
 	// Vertical
-	if ((y + 3 < static_cast<int>(SIZE) && _board[x][y + 3] == _turn)
+	else if ((y + 3 < static_cast<int>(SIZE) && _board[x][y + 3] == _turn)
 		&& (_board[x][y + 1] != 0 && _board[x][y + 1] != _turn && _board[x][y + 2] != 0 && _board[x][y + 2] != _turn)){
 			_board[x][y + 1] = 0;
 			_board[x][y + 2] = 0;
-			return true;
+			captured = true;
 	}
-	if ((y - 3 > 0 && _board[x][y - 3] == _turn)
+	else if ((y - 3 > 0 && _board[x][y - 3] == _turn)
 		&& (_board[x][y - 1] != 0 && _board[x][y - 1] != _turn && _board[x][y - 2] != 0 && _board[x][y - 2] != _turn)){
 			_board[x][y - 1] = 0;
 			_board[x][y - 2] = 0;
-			return true;
+			captured = true;
 	}
 
 	// Diagonal
-	if ((x + 3 < static_cast<int>(SIZE) && y + 3 < static_cast<int>(SIZE) && _board[x + 3][y + 3] == _turn)
+	else if ((x + 3 < static_cast<int>(SIZE) && y + 3 < static_cast<int>(SIZE) && _board[x + 3][y + 3] == _turn)
 		&& 
 		(_board[x + 1][y + 1] != 0 && _board[x + 1][y + 1] != _turn && _board[x + 2][y + 2] != 0 && _board[x + 2][y + 2] != _turn)){
 			_board[x + 1][y + 1] = 0;
 			_board[x + 2][y + 2] = 0;
-			return true;
+			captured = true;
 	}
-	if ((x - 3 >= 0 && y - 3 >= 0 && _board[x - 3][y - 3] == _turn) 
+	else if ((x - 3 >= 0 && y - 3 >= 0 && _board[x - 3][y - 3] == _turn) 
 		&& 
 		(_board[x - 1][y - 1] != 0 && _board[x - 1][y - 1] != _turn && _board[x - 2][y - 2] != 0 && _board[x - 2][y - 2] != _turn)) {
 			_board[x - 1][y - 1] = 0;
 			_board[x - 2][y - 2] = 0;
-			return true;
+			captured = true;
 	}
-	if ((x + 3 < static_cast<int>(SIZE) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
+	else if ((x + 3 < static_cast<int>(SIZE) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
 		&& 
 		(_board[x + 1][y - 1] != 0 && _board[x + 1][y - 1] != _turn && _board[x + 2][y - 2] != 0 && _board[x + 2][y - 2] != _turn)){
 			_board[x + 1][y - 1] = 0;
 			_board[x + 2][y - 2] = 0;
-			return true;
+			captured = true;
 	}
-	if ((x - 3 >= 0 && y + 3 < static_cast<int>(SIZE) && _board[x - 3][y + 3] == _turn)
+	else if ((x - 3 >= 0 && y + 3 < static_cast<int>(SIZE) && _board[x - 3][y + 3] == _turn)
 		&&
 		(_board[x - 1][y + 1] != 0 && _board[x - 1][y + 1] != _turn && _board[x - 2][y + 2] != 0 && _board[x - 2][y + 2] != _turn)){
 			_board[x - 1][y + 1] = 0;
 			_board[x - 2][y + 2] = 0;
-			return true;
+			captured = true;
 	}
-	return false;
+	else {
+		captured = false;
+	}
+	if (captured) {
+		_captureStone[_turn - 1] += 2;
+		std::cout << _turn << " has captured stone "
+				<< " White " <<  _captureStone[0]
+				<< " Black " <<  _captureStone[1]
+				<< std::endl;
+	}
+	return captured;
 }
 
 
@@ -192,34 +204,21 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 			return _board;
 		}
 		_board[x][y] = _turn;
-
-		if (capture(x, y)) {
-			_captureStone[_turn - 1] += 2;
-			std::cout << _turn << " has captured stone "
-					<< " White " <<  _captureStone[0]
-					<< " Black " <<  _captureStone[1]
-					<< std::endl;
-			_winner = _checkWinning(_turn, x, y);
-			_turn = _turn == 1 ? 2 : 1;
-			return _board;
-		}
-		
+		capture(x, y);
 		std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
 		_winner = _checkWinning(_turn, x, y);
 		if (_winner != 0){
 			return _board;
 		}
-		if (_turn == 1) {
-			_turn = 2;
-			if (_ai) {
-				Position pos1 = _gomokuSolver();
-				x = pos1.x;
-				y = pos1.y;
-				_board[x][y] = _turn;
-				_winner = _checkWinning(_turn, x, y);
-				_turn = 1;
-			}
-		} else if (_turn == 2){
+
+		_turn = _turn == 1 ? 2 : 1;
+		if (_turn == 2 && _ai) {
+			Position pos1 = _gomokuSolver();
+			x = pos1.x;
+			y = pos1.y;
+			_board[x][y] = _turn;
+			capture(x, y);
+			_winner = _checkWinning(_turn, x, y);
 			_turn = 1;
 		}
 	}
