@@ -21,7 +21,8 @@ Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)){
     _ai = false;
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
-    _solver = Solver();
+    _window.setFramerateLimit(10);
+	_solver = Solver();
 
 	_captureStone = {0, 0};
 }
