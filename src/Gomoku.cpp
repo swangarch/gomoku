@@ -1,30 +1,25 @@
 # include "Gomoku.hpp"
 # include "Solver.hpp"
 
-
-void print_board(std::vector< std::vector<short> >& _board){
+void print_board(std::vector<std::vector<uint8_t>>& _board){
     for (auto line: _board) {
-        for (auto element: line){
+        for (auto element: line)
             std::cout << element << " ";
-        }
         std::cout << std::endl;
     }
     std::cout << std::endl;
 }
 
-
-Gomoku::Gomoku(){
-    _boardSize = 19;
+Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)){
     _windowHeight = 600;
     _windowWidth = 800;
-    _circleSize = 0.85 * 0.5 * _windowHeight / _boardSize;
-    _gridSize = _windowHeight / _boardSize;
+    _circleSize = 0.85 * 0.5 * _windowHeight / SIZE;
+    _gridSize = _windowHeight / SIZE;
 
     _turn = 1;
     _winner = 0;
     _ai = false;
 
-    _board = this->_createBorad();
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _solver = Solver();
 
@@ -41,41 +36,26 @@ void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
 
-
-std::vector< std::vector<short> > Gomoku::_createBorad(){
-    std::vector< std::vector<short> > board;
-
-	for (size_t i = 0; i < _boardSize; i++){
-		std::vector<short> line;
-		for (size_t j = 0; j < _boardSize; j++){
-			line.push_back(0);
-		}
-		board.push_back(line);
-	}
-	return board;
-}
-
-
 int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
 	if (_captureStone[0] >= 10) {return 1;} 
 	else if (_captureStone[1] >= 10) {return 2;}
     
-	return (_checkPlayerWinning(player, x, y));
+	return (_checkAlignmentWinning(player, x, y));
 }
 
 
-int Gomoku::_checkPlayerWinning(int player, unsigned int lastX, unsigned int lastY){
+int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY){
 
 	int minX = std::max(0, static_cast<int>(lastX) - 4);
-	int maxX = std::min(static_cast<int>(_boardSize) - 4, static_cast<int>(lastX) + 1);
+	int maxX = std::min(static_cast<int>(SIZE) - 4, static_cast<int>(lastX) + 1);
 
 	int minY = std::max(0, static_cast<int>(lastY) - 4);
-	int maxY = std::min(static_cast<int>(_boardSize) - 4, static_cast<int>(lastY) + 1);
+	int maxY = std::min(static_cast<int>(SIZE) - 4, static_cast<int>(lastY) + 1);
 
 	// Check row
 	for (int i = minX; i < maxX; i++){
 		bool win = true;
-		for (int j = i; j < 5 + i ; j++){
+		for (int j = i; j < i + 5; j++){
 			if (_board[j][lastY] != player){
 				win = false;
 				break;
@@ -100,7 +80,7 @@ int Gomoku::_checkPlayerWinning(int player, unsigned int lastX, unsigned int las
 		for (int j = i; j < i + 5 ; j++){
 			int x = j;
 			int y = lastY - lastX + j;
-			if (y >= static_cast<int>(_boardSize) || y < 0){
+			if (y >= static_cast<int>(SIZE) || y < 0){
 				// Out of bound
 				win = false;
 				break;
@@ -118,7 +98,7 @@ int Gomoku::_checkPlayerWinning(int player, unsigned int lastX, unsigned int las
 		for (int j = i; j < i + 5 ; j++){
 			int x = j;
 			int y = lastY + lastX - j;
-			if (y >= static_cast<int>(_boardSize) || y < 0){
+			if (y >= static_cast<int>(SIZE) || y < 0){
 				// Out of bound
 				win = false;
 				break;
@@ -133,16 +113,14 @@ int Gomoku::_checkPlayerWinning(int player, unsigned int lastX, unsigned int las
 	return 0;
 }
 
-
 Position Gomoku::_gomokuSolver(){
     return _solver.solve(_board);
 }
 
-
 bool Gomoku::capture(int x, int y){
 
 	// Horizontal
-	if ((x + 3 < static_cast<int>(_boardSize) && _board[x + 3][y] == _turn)
+	if ((x + 3 < static_cast<int>(SIZE) && _board[x + 3][y] == _turn)
 		&& (_board[x + 1][y] != 0 && _board[x + 1][y] != _turn && _board[x + 2][y] != 0 && _board[x + 2][y] != _turn)){
 			_board[x + 1][y] = 0;
 			_board[x + 2][y] = 0;
@@ -156,7 +134,7 @@ bool Gomoku::capture(int x, int y){
 	}
 
 	// Vertical
-	if ((y + 3 < static_cast<int>(_boardSize) && _board[x][y + 3] == _turn)
+	if ((y + 3 < static_cast<int>(SIZE) && _board[x][y + 3] == _turn)
 		&& (_board[x][y + 1] != 0 && _board[x][y + 1] != _turn && _board[x][y + 2] != 0 && _board[x][y + 2] != _turn)){
 			_board[x][y + 1] = 0;
 			_board[x][y + 2] = 0;
@@ -170,7 +148,7 @@ bool Gomoku::capture(int x, int y){
 	}
 
 	// Diagonal
-	if ((x + 3 < static_cast<int>(_boardSize) && y + 3 < static_cast<int>(_boardSize) && _board[x + 3][y + 3] == _turn)
+	if ((x + 3 < static_cast<int>(SIZE) && y + 3 < static_cast<int>(SIZE) && _board[x + 3][y + 3] == _turn)
 		&& 
 		(_board[x + 1][y + 1] != 0 && _board[x + 1][y + 1] != _turn && _board[x + 2][y + 2] != 0 && _board[x + 2][y + 2] != _turn)){
 			_board[x + 1][y + 1] = 0;
@@ -184,14 +162,14 @@ bool Gomoku::capture(int x, int y){
 			_board[x - 2][y - 2] = 0;
 			return true;
 	}
-	if ((x + 3 < static_cast<int>(_boardSize) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
+	if ((x + 3 < static_cast<int>(SIZE) && y - 3 >= 0 && _board[x + 3][y - 3] == _turn)
 		&& 
 		(_board[x + 1][y - 1] != 0 && _board[x + 1][y - 1] != _turn && _board[x + 2][y - 2] != 0 && _board[x + 2][y - 2] != _turn)){
 			_board[x + 1][y - 1] = 0;
 			_board[x + 2][y - 2] = 0;
 			return true;
 	}
-	if ((x - 3 >= 0 && y + 3 < static_cast<int>(_boardSize) && _board[x - 3][y + 3] == _turn)
+	if ((x - 3 >= 0 && y + 3 < static_cast<int>(SIZE) && _board[x - 3][y + 3] == _turn)
 		&&
 		(_board[x - 1][y + 1] != 0 && _board[x - 1][y + 1] != _turn && _board[x - 2][y + 2] != 0 && _board[x - 2][y + 2] != _turn)){
 			_board[x - 1][y + 1] = 0;
@@ -202,8 +180,17 @@ bool Gomoku::capture(int x, int y){
 }
 
 
-std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
+bool Gomoku::isOnBoard(int x, int y) const {
+	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+}
+
+std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
+		if (checkDoubleFreeThree(x, y))
+		{
+			std::cout << "Forbidden move: double three is illegal" << std::endl;
+			return _board;
+		}
 		_board[x][y] = _turn;
 
 		if (capture(x, y)) {
@@ -213,6 +200,7 @@ std::vector< std::vector<short> > Gomoku::_updateBorad(int x, int y){
 					<< " Black " <<  _captureStone[1]
 					<< std::endl;
 			_winner = _checkWinning(_turn, x, y);
+			_turn = _turn == 1 ? 2 : 1;
 			return _board;
 		}
 		
@@ -254,17 +242,15 @@ void Gomoku::_drawGridLine(bool vertical, float pos){
 	_window.draw(line);
 }
 
-
 void Gomoku::_drawGrid(){
-    for (size_t i = 0; i < _boardSize; i++){
+    for (size_t i = 0; i < SIZE; i++){
 		_drawGridLine(true, _gridSize * (i + 0.5));
 	}
-	for (size_t i = 0; i < _boardSize; i++){
+	for (size_t i = 0; i < SIZE; i++){
 		_drawGridLine(false, _gridSize * (i + 0.5));
 	}
 	_drawGridLine(true, _windowHeight);
 }
-
 
 void Gomoku::_drawBorad(){
     _drawGrid();
@@ -289,7 +275,6 @@ void Gomoku::_drawBorad(){
 	_window.display();
 }
 
-
 int Gomoku::_winningHandler(){
     if (_winner == 1){
 		std::cout << "White win!" << std::endl;
@@ -306,7 +291,6 @@ int Gomoku::_winningHandler(){
 	} 
 }
 
-
 int Gomoku::run(){
 	while (_window.isOpen()){
 		while (const std::optional event = _window.pollEvent()){
@@ -320,7 +304,7 @@ int Gomoku::run(){
 					unsigned int x = round((px.x - _gridSize * 0.5) / _gridSize);
 					unsigned int y = round((px.y - _gridSize * 0.5) / _gridSize);
                     // std::cout << x << " " << y << std::endl;
-					if (x > _boardSize - 1 || y > _boardSize - 1){
+					if (x > SIZE - 1 || y > SIZE - 1){
 						continue;
 					}
 					_board = _updateBorad(x, y);
@@ -335,4 +319,36 @@ int Gomoku::run(){
 		_drawBorad();
 	}
 	return 0;
+}
+
+bool Gomoku::checkDoubleFreeThree(int lastX, int lastY) const
+{
+	int dirs[8][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}, {-1, -1}, {1, 1}, {1, -1}, {-1, 1}};
+
+	uint8_t threeCount = 0;
+	uint8_t opponentColor = _turn == 1 ? 2 : 1;
+
+	for (int i = 0; i < 4; i++)
+	{
+		uint8_t curCount = 0;
+		int dx1 = dirs[i * 2][0], dy1 = dirs[i * 2][1], dx2 = dirs[i * 2 + 1][0], dy2 = dirs[i * 2 + 1][1];
+		int x1 = lastX + dx1, y1 = lastY + dy1, x2 = lastX + dx2, y2 = lastY + dy2;
+		if (isOnBoard(x1, y1) && _board[x1][y1] != opponentColor && isOnBoard(x2, y2) && _board[x2][y2] != opponentColor) curCount = 1;
+		else continue;
+		while (isOnBoard(x1 + dx1, y1 + dy1) && _board[x1 + dx1][y1 + dy1] != opponentColor)
+		{
+			if (_board[x1][y1] == _turn) curCount++;
+			x1 += dx1;
+			y1 += dy1;
+		}
+		while (isOnBoard(x2 + dx2, y2 + dy2) && _board[x2 + dx2][y2 + dy2] != opponentColor)
+		{
+			if (_board[x2][y2] == _turn) curCount++;
+			x2 += dx2;
+			y2 += dy2;
+		}
+		if (curCount >= 3) threeCount++;
+		if (threeCount >= 2) return true;
+	}
+	return false;
 }
