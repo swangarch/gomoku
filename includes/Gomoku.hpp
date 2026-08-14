@@ -11,44 +11,52 @@
 
 
 class Gomoku {
-    public:
-        Gomoku();
-        ~Gomoku();
+	public:
+		static const uint8_t SIZE = 19;
+		enum Cell
+		{
+			EMPTY = 0,
+			BLACK = 1,
+			WHITE = 2
+		};
 
-        int run();
-        void useAI(bool ai);
+		Gomoku();
+		~Gomoku();
+
+		int run();
+		void useAI(bool ai);
 
 
-    private:
-        std::vector< std::vector<short> > _board;
-        sf::RenderWindow _window;
-        Solver _solver;
+	private:
+		std::vector<std::vector<uint8_t>> _board;
+		sf::RenderWindow _window;
+		Solver _solver;
 
-        unsigned int _boardSize;
 		unsigned int _windowHeight;
 		unsigned int _windowWidth;
-	    float _circleSize;
-        float _gridSize;
+		float _circleSize;
+		float _gridSize;
 
-        int _turn;
-	    int _winner;
-	    bool _ai;
+		int _turn;
+		int _winner;
+		bool _ai;
 
-        std::array<int, 2> _captureStone = {0, 0};
+		std::array<int, 2> _captureStone = {0, 0};
 
-        std::vector< std::vector<short> > _createBorad();
-        int _checkPlayerWinning(int player, unsigned int lastX, unsigned int lastY);
-        int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
-        int _winningHandler();
+		int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
+		int _checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY);
+		int _winningHandler();
 
-        bool capture(int x, int y);
+		bool capture(int x, int y);
+		bool isOnBoard(int x, int y) const;
 
-        Position _gomokuSolver();
-        std::vector< std::vector<short> > _updateBorad(int x, int y);
+		Position _gomokuSolver();
+		std::vector< std::vector<uint8_t> > _updateBorad(int x, int y);
+		bool checkDoubleFreeThree(int lastX, int lastY) const;
 
-        void _drawGridLine(bool vertical, float pos);
-        void _drawGrid();
-        void _drawBorad();
+		void _drawGridLine(bool vertical, float pos);
+		void _drawGrid();
+		void _drawBorad();
 };
 
 #endif

@@ -13,7 +13,7 @@ class Solver{
     public:
         Solver();
         ~Solver();
-        Position solve(std::vector< std::vector<short> >& board);
+        Position solve(std::vector<std::vector<uint8_t>>& board);
 };
 
 #endif
