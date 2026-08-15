@@ -27,11 +27,9 @@ Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)){
 	_captureStone = {0, 0};
 }
 
-
 Gomoku::~Gomoku(){
 
 }
-
 
 void Gomoku::useAI(bool ai){
 	_ai = ai;
@@ -43,7 +41,6 @@ int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
     
 	return (_checkAlignmentWinning(player, x, y));
 }
-
 
 int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY){
 
@@ -192,7 +189,6 @@ bool Gomoku::capture(int x, int y){
 	return captured;
 }
 
-
 bool Gomoku::isOnBoard(int x, int y) const {
 	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
 }
@@ -225,7 +221,6 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	}
 	return _board;
 }
-
 
 void Gomoku::_drawGridLine(bool vertical, float pos){
     sf::RectangleShape line({static_cast<float>(_windowHeight), 2.f});
@@ -335,13 +330,15 @@ bool Gomoku::checkDoubleFreeThree(int lastX, int lastY) const
 		int x1 = lastX + dx1, y1 = lastY + dy1, x2 = lastX + dx2, y2 = lastY + dy2;
 		if (isOnBoard(x1, y1) && _board[x1][y1] != opponentColor && isOnBoard(x2, y2) && _board[x2][y2] != opponentColor) curCount = 1;
 		else continue;
-		while (isOnBoard(x1 + dx1, y1 + dy1) && _board[x1 + dx1][y1 + dy1] != opponentColor)
+		int distance = 0;
+		while (isOnBoard(x1 + dx1, y1 + dy1) && _board[x1 + dx1][y1 + dy1] != opponentColor && distance++ < 3)
 		{
 			if (_board[x1][y1] == _turn) curCount++;
 			x1 += dx1;
 			y1 += dy1;
 		}
-		while (isOnBoard(x2 + dx2, y2 + dy2) && _board[x2 + dx2][y2 + dy2] != opponentColor)
+		distance = 0;
+		while (isOnBoard(x2 + dx2, y2 + dy2) && _board[x2 + dx2][y2 + dy2] != opponentColor && distance++ < 3)
 		{
 			if (_board[x2][y2] == _turn) curCount++;
 			x2 += dx2;
