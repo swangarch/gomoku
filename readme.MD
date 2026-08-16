@@ -5,7 +5,7 @@
 
 Install dependencies
 ```
-# Chosse your system version to install SFML, here is example of mac
+# Chose your system version to install SFML, here is example of mac
 make install-mac
 ```
 
