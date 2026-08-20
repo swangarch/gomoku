@@ -41,6 +41,8 @@ class Gomoku {
 		int _winner;
 		bool _ai;
 
+		sf::Font _font;
+
 		std::array<int, 2> _captureStone = {0, 0};
 
 		int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
@@ -56,7 +58,9 @@ class Gomoku {
 
 		void _drawGridLine(bool vertical, float pos);
 		void _drawGrid();
-		void _drawBorad();
+		void _drawBoard();
+		void _drawUI();
+		void _draw();
 };
 
 #endif

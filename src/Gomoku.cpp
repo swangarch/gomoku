@@ -20,8 +20,13 @@ Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)){
     _winner = 0;
     _ai = false;
 
+	if (!_font.openFromFile("assets/fonts/ARIALBD.TTF")){
+		throw std::runtime_error("Failed to load font file.");
+	}
+
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _window.setFramerateLimit(10);
+
 	_solver = Solver();
 
 	_captureStone = {0, 0};
@@ -247,7 +252,7 @@ void Gomoku::_drawGrid(){
 	_drawGridLine(true, _windowHeight);
 }
 
-void Gomoku::_drawBorad(){
+void Gomoku::_drawBoard(){
     _drawGrid();
 
 	for (size_t i = 0; i < _board.size(); i++) {
@@ -267,6 +272,33 @@ void Gomoku::_drawBorad(){
 			_window.draw(shape);
 		}
 	}
+	// _window.display();
+}
+
+
+void Gomoku::_drawUI(){
+	sf::Text text_title = sf::Text(_font, "Gomoku", 20);
+
+	text_title.setFillColor(sf::Color(0, 0, 0));
+	text_title.move({static_cast<float>(_windowHeight + 0.2 * (_windowWidth - _windowHeight)), 
+					static_cast<float>(0.1 * _windowHeight)});
+	_window.draw(text_title);
+
+
+	sf::Text text_capture = sf::Text(_font, std::string("Capture stone\nWhite ") + std::to_string(_captureStone[0]) + std::string("\nBlack ") + std::to_string(_captureStone[1]), 20);
+
+	text_capture.setFillColor(sf::Color(0, 0, 0));
+	text_capture.move({static_cast<float>(_windowHeight + 0.2 * (_windowWidth - _windowHeight)), 
+					static_cast<float>(0.5 * _windowHeight)});
+	_window.draw(text_capture);
+
+}
+
+
+void Gomoku::_draw(){
+    _drawBoard();
+	_drawUI();
+
 	_window.display();
 }
 
@@ -303,7 +335,7 @@ int Gomoku::run(){
 						continue;
 					}
 					_board = _updateBorad(x, y);
-					_drawBorad();
+					_draw();
 					if (_winningHandler()){
 						return 0;
 					}
@@ -311,7 +343,7 @@ int Gomoku::run(){
 			}
 		}
 		_window.clear(sf::Color(255, 229, 204));
-		_drawBorad();
+		_draw();
 	}
 	return 0;
 }
