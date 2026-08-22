@@ -42,8 +42,11 @@ class Gomoku {
 		bool _ai;
 
 		sf::Font _font;
+		sf::Texture _texture;
+		sf::Sprite _sprite;
 
 		std::array<int, 2> _captureStone = {0, 0};
+		std::array<int, 2> _winnerRecord = {0, 0};
 
 		int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
 		int _checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY);
@@ -56,10 +59,13 @@ class Gomoku {
 		std::vector< std::vector<uint8_t> > _updateBorad(int x, int y);
 		bool checkDoubleFreeThree(int lastX, int lastY) const;
 
+		void _reset();
+
 		void _drawGridLine(bool vertical, float pos);
 		void _drawGrid();
 		void _drawBoard();
 		void _drawUI();
+		void _drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color);
 		void _draw();
 };
 
