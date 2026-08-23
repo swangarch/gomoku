@@ -36,6 +36,7 @@ class Gomoku {
 		unsigned int _windowWidth;
 		float _circleSize;
 		float _gridSize;
+		float _gridThickness; 
 
 		int _turn;
 		int _winner;
@@ -61,7 +62,8 @@ class Gomoku {
 
 		void _reset();
 
-		void _drawGridLine(bool vertical, float pos);
+		// void _drawGridLine(bool vertical, float pos);
+		void _drawGridLine(sf::Vector2f a, sf::Vector2f b, float thickness);
 		void _drawGrid();
 		void _drawBoard();
 		void _drawUI();
