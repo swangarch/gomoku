@@ -63,10 +63,11 @@ class Gomoku {
 		void _reset();
 
 		// void _drawGridLine(bool vertical, float pos);
-		void _drawGridLine(sf::Vector2f a, sf::Vector2f b, float thickness);
+		void _drawGridLine(const sf::Vector2f& a, const sf::Vector2f& b, float thickness, const sf::Color& color);
 		void _drawGrid();
 		void _drawBoard();
 		void _drawUI();
+		void _drawCircle(float x, float y, const sf::Color& color);
 		void _drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color);
 		void _draw();
 };

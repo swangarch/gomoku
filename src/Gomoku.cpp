@@ -239,7 +239,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	return _board;
 }
 
-void Gomoku::_drawGridLine(sf::Vector2f a, sf::Vector2f b, float thickness){
+void Gomoku::_drawGridLine(const sf::Vector2f& a, const sf::Vector2f& b, float thickness, const sf::Color& color){
 	sf::Vector2f d = b - a;
 	float len = std::sqrt(d.x * d.x + d.y * d.y);
 	float ang = std::atan2(d.y, d.x) * 180.f / 3.14159265f;
@@ -248,7 +248,7 @@ void Gomoku::_drawGridLine(sf::Vector2f a, sf::Vector2f b, float thickness){
 	r.setOrigin({0.0f, thickness / 2.f});
 	r.setPosition(a);
 	r.setRotation(sf::degrees(ang));
-	r.setFillColor(sf::Color(100, 62, 48));
+	r.setFillColor(color);
 	_window.draw(r);
 }
 
@@ -256,13 +256,15 @@ void Gomoku::_drawGrid(){
 
     for (size_t i = 0; i < SIZE; i++){
 		_drawGridLine({_gridSize * (i + 1.5f), _gridSize * 1.5f}, 
-					  {_gridSize * (i + 1.5f), _gridSize * (SIZE + 0.5f)}, 2.f);
+					  {_gridSize * (i + 1.5f), _gridSize * (SIZE + 0.5f)}, 2.f, sf::Color(100, 65, 30));
 	}
 	for (size_t i = 0; i < SIZE; i++){
 		_drawGridLine({_gridSize * 1.5f, _gridSize * (i + 1.5f)}, 
-					  {_gridSize * (SIZE + 0.5f), _gridSize * (i + 1.5f)}, 2.f);
+					  {_gridSize * (SIZE + 0.5f), _gridSize * (i + 1.5f)}, 2.f, sf::Color(100, 65, 30));
 	}
 }
+
+
 
 void Gomoku::_drawBoard(){
     _drawGrid();
@@ -272,16 +274,11 @@ void Gomoku::_drawBoard(){
 			if (_board[i][j] == 0){
 				continue;
 			}
-			sf::CircleShape shape(_circleSize);
-			shape.setPosition({_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f});
-			shape.setOutlineThickness(2.f);
-			shape.setOutlineColor(sf::Color(20, 20, 20));
 			if (_board[i][j] == 1){	
-				shape.setFillColor(sf::Color(250, 250, 250));
+				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(250, 250, 250));
 			} else if (_board[i][j] == 2) {
-				shape.setFillColor(sf::Color(70, 70, 70));
+				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(70, 70, 70));
 			}
-			_window.draw(shape);
 		}
 	}
 }
@@ -296,17 +293,33 @@ void Gomoku::_drawText(const std::string& str, int size, float rel_x, float rel_
 	_window.draw(text);
 }
 
+void Gomoku::_drawCircle(float x, float y, const sf::Color& color){
+	sf::CircleShape shape(_circleSize);
+	shape.setPosition({x, y});
+	shape.setOutlineThickness(2.f);
+	shape.setOutlineColor(sf::Color(20, 20, 20));	
+	shape.setFillColor(color);
+	_window.draw(shape);
+}
 
 void Gomoku::_drawUI(){
+
+	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
+	// _drawGridLine({recMidX, 0.25f * _windowHeight}, 
+	// 			  {recMidX, 0.75f * _windowHeight}, (_windowWidth - _windowHeight) * 1.f, sf::Color(213, 157, 94));
+
 	// Title
 	_drawText("Gomoku", 40, 0.f, 0.1, sf::Color(0, 0, 0));
 
 	// Capture
-	_drawText(std::string("Capture stone\nWhite ") + std::to_string(_captureStone[0]) + std::string("\nBlack ") + std::to_string(_captureStone[1]), 15, 0.f, 0.5, sf::Color(0, 0, 0));
+	_drawText(std::string("Capture stone\nWhite ") + std::to_string(_captureStone[0]) + std::string("    Black ") + std::to_string(_captureStone[1]), 15, 0.f, 0.5, sf::Color(0, 0, 0));
 	
 	// Winner
-	_drawText(std::string("Score\nWhite ") + std::to_string(_winnerRecord[0]) + std::string("\nBlack ") + std::to_string(_winnerRecord[1]), 15, 0.f, 0.65, sf::Color(0, 0, 0));
+	_drawText(std::string("Score\nWhite ") + std::to_string(_winnerRecord[0]) + std::string("    Black ") + std::to_string(_winnerRecord[1]), 15, 0.f, 0.6, sf::Color(0, 0, 0));
 	
+	_drawCircle(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, sf::Color(250, 250, 250));
+	_drawCircle(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, sf::Color(70, 70, 70));
+
 	// Turn
 	_drawText((_turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.3, sf::Color(0, 0, 0));
 	
@@ -314,7 +327,7 @@ void Gomoku::_drawUI(){
 	_drawText(std::string("AI ") + (_ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.4, sf::Color(0, 0, 0));
 
 	// Notice
-	_drawText("Press R to reset game\nPress A to enable/disable AI", 15, 0.f, 0.8, sf::Color(0, 0, 0));
+	_drawText("Press R to reset game\nPress A to enable AI", 15, 0.f, 0.8, sf::Color(0, 0, 0));
 }
 
 
