@@ -10,6 +10,7 @@ LINKS = -L$$(brew --prefix sfml)/lib \
 
 SRCS = src/Gomoku.cpp \
 	src/Solver.cpp \
+	src/UI.cpp \
 	src/main.cpp
 
 OBJS = $(SRCS:.cpp=.o)

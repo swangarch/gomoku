@@ -1,32 +1,13 @@
 # include "Gomoku.hpp"
 # include "Solver.hpp"
 
-// void print_board(std::vector<std::vector<uint8_t>>& _board){
-//     for (auto line: _board) {
-//         for (auto element: line)
-//             std::cout << element << " ";
-//         std::cout << std::endl;
-//     }
-//     std::cout << std::endl;
-// }
 
 Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)),
-	_font("assets/fonts/ARIALBD.TTF"),
-	_texture("assets/images/texture_board.jpg"),
-	_sprite(_texture)
+	_ui(UI())
 {
-    _windowHeight = 600;
-    _windowWidth = 800;
-    _circleSize = 0.85 * 0.5 * _windowHeight / (SIZE + 2);
-    _gridSize = _windowHeight / (SIZE + 2);
-	_gridThickness = 0.2;
-
     _turn = 1;
     _winner = 0;
     _ai = false;
-
-    _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
-    _window.setFramerateLimit(10);
 
 	_solver = Solver();
 
@@ -39,6 +20,7 @@ Gomoku::~Gomoku(){
 
 }
 
+
 void Gomoku::_reset(){
     _turn = 1;
     _winner = 0;
@@ -48,9 +30,11 @@ void Gomoku::_reset(){
 	_captureStone = {0, 0};
 }
 
+
 void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
+
 
 int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
 	if (_captureStone[0] >= 10) {return 1;} 
@@ -58,6 +42,7 @@ int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
     
 	return (_checkAlignmentWinning(player, x, y));
 }
+
 
 int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY){
 
@@ -128,9 +113,11 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 	return 0;
 }
 
+
 Position Gomoku::_gomokuSolver(){
     return _solver.solve(_board);
 }
+
 
 bool Gomoku::capture(int x, int y){
 
@@ -206,9 +193,11 @@ bool Gomoku::capture(int x, int y){
 	return captured;
 }
 
+
 bool Gomoku::isOnBoard(int x, int y) const {
 	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
 }
+
 
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
@@ -239,114 +228,13 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	return _board;
 }
 
-void Gomoku::_drawGridLine(const sf::Vector2f& a, const sf::Vector2f& b, float thickness, const sf::Color& color){
-	sf::Vector2f d = b - a;
-	float len = std::sqrt(d.x * d.x + d.y * d.y);
-	float ang = std::atan2(d.y, d.x) * 180.f / 3.14159265f;
-
-	sf::RectangleShape r({len, thickness});
-	r.setOrigin({0.0f, thickness / 2.f});
-	r.setPosition(a);
-	r.setRotation(sf::degrees(ang));
-	r.setFillColor(color);
-	_window.draw(r);
-}
-
-void Gomoku::_drawGrid(){
-
-    for (size_t i = 0; i < SIZE; i++){
-		_drawGridLine({_gridSize * (i + 1.5f), _gridSize * 1.5f}, 
-					  {_gridSize * (i + 1.5f), _gridSize * (SIZE + 0.5f)}, 2.f, sf::Color(100, 65, 30));
-	}
-	for (size_t i = 0; i < SIZE; i++){
-		_drawGridLine({_gridSize * 1.5f, _gridSize * (i + 1.5f)}, 
-					  {_gridSize * (SIZE + 0.5f), _gridSize * (i + 1.5f)}, 2.f, sf::Color(100, 65, 30));
-	}
-}
-
-
-
-void Gomoku::_drawBoard(){
-    _drawGrid();
-
-	for (size_t i = 0; i < _board.size(); i++) {
-		for (size_t j = 0; j < _board[i].size(); j++){
-			if (_board[i][j] == 0){
-				continue;
-			}
-			if (_board[i][j] == 1){	
-				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(250, 250, 250));
-			} else if (_board[i][j] == 2) {
-				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(70, 70, 70));
-			}
-		}
-	}
-}
-
-
-void Gomoku::_drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color){
-	sf::Text text = sf::Text(_font, str, size);
-
-	text.setFillColor(color);
-	text.move({static_cast<float>(_windowHeight + rel_x * (_windowWidth - _windowHeight)), 
-				static_cast<float>(rel_y * _windowHeight)});
-	_window.draw(text);
-}
-
-void Gomoku::_drawCircle(float x, float y, const sf::Color& color){
-	sf::CircleShape shape(_circleSize);
-	shape.setPosition({x, y});
-	shape.setOutlineThickness(2.f);
-	shape.setOutlineColor(sf::Color(20, 20, 20));	
-	shape.setFillColor(color);
-	_window.draw(shape);
-}
-
-void Gomoku::_drawUI(){
-
-	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
-	// _drawGridLine({recMidX, 0.25f * _windowHeight}, 
-	// 			  {recMidX, 0.75f * _windowHeight}, (_windowWidth - _windowHeight) * 1.f, sf::Color(213, 157, 94));
-
-	// Title
-	_drawText("Gomoku", 40, 0.f, 0.1, sf::Color(0, 0, 0));
-
-	// Capture
-	_drawText(std::string("Capture stone\nWhite ") + std::to_string(_captureStone[0]) + std::string("    Black ") + std::to_string(_captureStone[1]), 15, 0.f, 0.5, sf::Color(0, 0, 0));
-	
-	// Winner
-	_drawText(std::string("Score\nWhite ") + std::to_string(_winnerRecord[0]) + std::string("    Black ") + std::to_string(_winnerRecord[1]), 15, 0.f, 0.6, sf::Color(0, 0, 0));
-	
-	_drawCircle(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, sf::Color(250, 250, 250));
-	_drawCircle(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, sf::Color(70, 70, 70));
-
-	// Turn
-	_drawText((_turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.3, sf::Color(0, 0, 0));
-	
-	// AI
-	_drawText(std::string("AI ") + (_ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.4, sf::Color(0, 0, 0));
-
-	// Notice
-	_drawText("Press R to reset game\nPress A to enable AI", 15, 0.f, 0.8, sf::Color(0, 0, 0));
-}
-
-
-void Gomoku::_draw(){
-	// Texture
-	_window.draw(_sprite);
-
-    _drawBoard();
-	_drawUI();
-
-	_window.display();
-}
 
 int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
 	
-	_draw();
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn);
 	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
-	_drawText(winningMessage, 20, 0.5, 0.5, sf::Color(0, 0, 0));
+	_ui.drawText(winningMessage, 20, 0.5, 0.5, sf::Color(0, 0, 0));
 	std::cout << winningMessage << std::endl;
 	_winnerRecord[_winner - 1] += 1;
 	sf::sleep(sf::seconds(3));
@@ -354,22 +242,26 @@ int Gomoku::_winningHandler(){
 	return true;
 }
 
+
 int Gomoku::run(){
-	while (_window.isOpen()){
-		while (const std::optional event = _window.pollEvent()){
+
+	float gridSize = _ui.getGridSize();
+
+	while (_ui.getWindow().isOpen()){
+		while (const std::optional event = _ui.getWindow().pollEvent()){
 			if (event->is<sf::Event::Closed>())
-				_window.close();
+				_ui.getWindow().close();
 			if (const auto* mb = event->getIf<sf::Event::MouseButtonPressed>())
 			{
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
 
-					if (px.x < _gridSize || px.y < _gridSize){
+					if (px.x < gridSize || px.y < gridSize){
 						continue;
 					}
 					
-					unsigned int x = round((px.x - _gridSize * 1.5) / _gridSize);
-					unsigned int y = round((px.y - _gridSize * 1.5) / _gridSize);
+					unsigned int x = round((px.x - gridSize * 1.5) / gridSize);
+					unsigned int y = round((px.y - gridSize * 1.5) / gridSize);
 					if (x > SIZE - 1 || y > SIZE - 1){
 						continue;
 					}
@@ -391,11 +283,12 @@ int Gomoku::run(){
 				}
 			}
 		}
-		_window.clear(sf::Color(255, 229, 204));
-		_draw();
+		_ui.getWindow().clear(sf::Color(255, 229, 204));
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn);
 	}
 	return 0;
 }
+
 
 bool Gomoku::checkDoubleFreeThree(int lastX, int lastY) const
 {
