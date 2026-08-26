@@ -8,6 +8,7 @@
 # include <algorithm>
 # include "Solver.hpp"
 # include "Position.hpp"
+# include "UI.hpp"
 
 
 class Gomoku {
@@ -29,19 +30,17 @@ class Gomoku {
 
 	private:
 		std::vector<std::vector<uint8_t>> _board;
-		sf::RenderWindow _window;
 		Solver _solver;
-
-		unsigned int _windowHeight;
-		unsigned int _windowWidth;
-		float _circleSize;
-		float _gridSize;
+		UI _ui;
 
 		int _turn;
 		int _winner;
 		bool _ai;
+		bool _sugg;
+		Position _suggPos;
 
 		std::array<int, 2> _captureStone = {0, 0};
+		std::array<int, 2> _winnerRecord = {0, 0};
 
 		int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
 		int _checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY);
@@ -54,9 +53,7 @@ class Gomoku {
 		std::vector< std::vector<uint8_t> > _updateBorad(int x, int y);
 		bool checkDoubleFreeThree(int lastX, int lastY) const;
 
-		void _drawGridLine(bool vertical, float pos);
-		void _drawGrid();
-		void _drawBorad();
+		void _reset();
 };
 
 #endif

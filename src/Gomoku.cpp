@@ -1,39 +1,44 @@
 # include "Gomoku.hpp"
 # include "Solver.hpp"
 
-void print_board(std::vector<std::vector<uint8_t>>& _board){
-    for (auto line: _board) {
-        for (auto element: line)
-            std::cout << element << " ";
-        std::cout << std::endl;
-    }
-    std::cout << std::endl;
-}
 
-Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)){
-    _windowHeight = 600;
-    _windowWidth = 800;
-    _circleSize = 0.85 * 0.5 * _windowHeight / SIZE;
-    _gridSize = _windowHeight / SIZE;
-
+Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)),
+	_ui(UI())
+{
     _turn = 1;
     _winner = 0;
     _ai = false;
+	_sugg = false;
+	_suggPos = Position({-1, -1});
 
-    _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
-    _window.setFramerateLimit(10);
 	_solver = Solver();
 
 	_captureStone = {0, 0};
+	_winnerRecord = {0, 0};
 }
+
 
 Gomoku::~Gomoku(){
 
 }
 
+
+void Gomoku::_reset(){
+    _turn = 1;
+    _winner = 0;
+
+	_suggPos = Position({-1, -1});
+
+	_board = std::vector<std::vector<uint8_t>>(SIZE, std::vector<uint8_t>(SIZE));
+
+	_captureStone = {0, 0};
+}
+
+
 void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
+
 
 int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
 	if (_captureStone[0] >= 10) {return 1;} 
@@ -41,6 +46,7 @@ int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
     
 	return (_checkAlignmentWinning(player, x, y));
 }
+
 
 int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY){
 
@@ -111,9 +117,11 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 	return 0;
 }
 
+
 Position Gomoku::_gomokuSolver(){
-    return _solver.solve(_board);
+    return _solver.solve(_board, _turn);
 }
+
 
 bool Gomoku::capture(int x, int y){
 
@@ -189,9 +197,11 @@ bool Gomoku::capture(int x, int y){
 	return captured;
 }
 
+
 bool Gomoku::isOnBoard(int x, int y) const {
 	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
 }
+
 
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
@@ -217,104 +227,83 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 			capture(x, y);
 			_winner = _checkWinning(_turn, x, y);
 			_turn = 1;
+		} else if (_sugg){
+			// std::cout << _sugg << std::endl;
+			_suggPos = _gomokuSolver();
+		} else {
+			_suggPos.x = -1;
+			_suggPos.y = -1;
 		}
 	}
 	return _board;
 }
 
-void Gomoku::_drawGridLine(bool vertical, float pos){
-    sf::RectangleShape line({static_cast<float>(_windowHeight), 2.f});
-	if (vertical){
-		line.setPosition({pos, 0});
-	} else {
-		line.setPosition({0, pos});
-	}
-	line.setFillColor(sf::Color::Black);
-	line.setOrigin({0.f, 0.f});
-	if (vertical){
-		line.rotate(sf::degrees(90));
-	}
-	_window.draw(line);
-}
-
-void Gomoku::_drawGrid(){
-    for (size_t i = 0; i < SIZE; i++){
-		_drawGridLine(true, _gridSize * (i + 0.5));
-	}
-	for (size_t i = 0; i < SIZE; i++){
-		_drawGridLine(false, _gridSize * (i + 0.5));
-	}
-	_drawGridLine(true, _windowHeight);
-}
-
-void Gomoku::_drawBorad(){
-    _drawGrid();
-
-	for (size_t i = 0; i < _board.size(); i++) {
-		for (size_t j = 0; j < _board[i].size(); j++){
-			if (_board[i][j] == 0){
-				continue;
-			}
-			sf::CircleShape shape(_circleSize);
-			shape.setPosition({_gridSize * i, _gridSize * j});
-			shape.setOutlineThickness(2.f);
-			shape.setOutlineColor(sf::Color(20, 20, 20));
-			if (_board[i][j] == 1){	
-				shape.setFillColor(sf::Color(250, 250, 250));
-			} else if (_board[i][j] == 2) {
-				shape.setFillColor(sf::Color(70, 70, 70));
-			}
-			_window.draw(shape);
-		}
-	}
-	_window.display();
-}
 
 int Gomoku::_winningHandler(){
-    if (_winner == 1){
-		std::cout << "White win!" << std::endl;
-		sf::sleep(sf::seconds(1));
-		_window.close();
-		return true;
-	} else if (_winner == 2){
-		std::cout << "Black win!" << std::endl;
-		sf::sleep(sf::seconds(1));
-		_window.close();
-		return true;
-	} else {
-		return false;
-	} 
+	if (_winner == 0){ return false; }
+	
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
+	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
+	_ui.drawText(winningMessage, 20, 0.5, 0.5, sf::Color(0, 0, 0));
+	std::cout << winningMessage << std::endl;
+	_winnerRecord[_winner - 1] += 1;
+	sf::sleep(sf::seconds(3));
+	this->_reset();
+	return true;
 }
 
+
 int Gomoku::run(){
-	while (_window.isOpen()){
-		while (const std::optional event = _window.pollEvent()){
+
+	float gridSize = _ui.getGridSize();
+
+	while (_ui.getWindow().isOpen()){
+		while (const std::optional event = _ui.getWindow().pollEvent()){
 			if (event->is<sf::Event::Closed>())
-				_window.close();
+				_ui.getWindow().close();
 			if (const auto* mb = event->getIf<sf::Event::MouseButtonPressed>())
 			{
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
+
+					if (px.x < gridSize || px.y < gridSize){
+						continue;
+					}
 					
-					unsigned int x = round((px.x - _gridSize * 0.5) / _gridSize);
-					unsigned int y = round((px.y - _gridSize * 0.5) / _gridSize);
-                    // std::cout << x << " " << y << std::endl;
+					unsigned int x = round((px.x - gridSize * 1.5) / gridSize);
+					unsigned int y = round((px.y - gridSize * 1.5) / gridSize);
 					if (x > SIZE - 1 || y > SIZE - 1){
 						continue;
 					}
 					_board = _updateBorad(x, y);
-					_drawBorad();
-					if (_winningHandler()){
-						return 0;
+					if (_winningHandler()){}
+				}
+			}
+			if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()){
+				if (keyPressed->scancode == sf::Keyboard::Scan::R){
+					std::cout << "Game is reset." << std::endl;
+					this->_reset();
+				} else if (keyPressed->scancode == sf::Keyboard::Scan::A){
+					if (_ai) {_ai = false;}
+					else {_ai = true;}
+					std::cout << "AI is " << _ai << std::endl;
+				} else if (keyPressed->scancode == sf::Keyboard::Scan::S){
+					if (_sugg) {
+						_sugg = false;
+						std::cout << "AI suggestion is activated." << std::endl;
+					} else {
+						_sugg = true;
+						std::cout << "AI suggestion is deactivated." << std::endl;
 					}
 				}
 			}
 		}
-		_window.clear(sf::Color(255, 229, 204));
-		_drawBorad();
+		_ui.getWindow().clear(sf::Color(255, 229, 204));
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
 	}
 	return 0;
 }
+
 
 bool Gomoku::checkDoubleFreeThree(int lastX, int lastY) const
 {
