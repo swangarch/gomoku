@@ -60,9 +60,9 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
 				continue;
 			}
 			if (board[i][j] == 1){	
-				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(250, 250, 250));
+				this->drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
 			} else if (board[i][j] == 2) {
-				this->_drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(70, 70, 70));
+				this->drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
 			}
 		}
 	}
@@ -81,9 +81,15 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	// Winner
 	drawText(std::string("Score\nWhite ") + std::to_string(winnerRecord[0]) + std::string("    Black ") + std::to_string(winnerRecord[1]), 15, 0.f, 0.6, sf::Color(0, 0, 0));
 	
-	_drawCircle(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, sf::Color(250, 250, 250));
-	_drawCircle(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, sf::Color(70, 70, 70));
+	drawCircle(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
+	drawCircle(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
 
+    if (turn == 1) {
+        drawCircle(recMidX - 2.f * _gridSize, 0.23f * _windowHeight, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
+    } else if (turn == 2) {
+        drawCircle(recMidX - 2.f * _gridSize, 0.23f * _windowHeight, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
+    }
+    
 	// Turn
 	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.3, sf::Color(0, 0, 0));
 	
@@ -91,15 +97,15 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.4, sf::Color(0, 0, 0));
 
 	// Notice
-	drawText("Press R to reset game\nPress A to enable AI", 15, 0.f, 0.8, sf::Color(0, 0, 0));
+	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.8, sf::Color(0, 0, 0));
 }
 
 
-void UI::_drawCircle(float x, float y, const sf::Color& color){
+void UI::drawCircle(float x, float y, const sf::Color& color, const sf::Color& edgeColor){
     sf::CircleShape shape(_circleSize);
 	shape.setPosition({x, y});
 	shape.setOutlineThickness(2.f);
-	shape.setOutlineColor(sf::Color(20, 20, 20));	
+	shape.setOutlineColor(edgeColor);	
 	shape.setFillColor(color);
 	_window.draw(shape);
 }
@@ -116,12 +122,21 @@ void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, co
 void UI::draw(const std::vector<std::vector<uint8_t>>& board,
         std::array<int, 2>& captureStone,
 		std::array<int, 2>& winnerRecord,
-        bool ai, int turn){
+        bool ai, int turn, Position& suggPos){
     // Texture
 	_window.draw(_sprite);
 
     _drawBoard(board);
 	_drawUI(captureStone, winnerRecord, ai, turn);
+
+    // Draw suggestion
+    if (!ai && suggPos.x >= 0){
+        if (turn == 1){
+            drawCircle(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, sf::Color(230, 230, 230), sf::Color(210, 210, 210));
+        } else if (turn == 2){
+            drawCircle(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, sf::Color(180, 180, 180), sf::Color(210, 210, 210));
+        }
+    }
 
 	_window.display();
 }

@@ -16,10 +16,11 @@ int Solver::_randomGen(unsigned int boardSize){
 }
 
 
-Position Solver::solve(std::vector<std::vector<uint8_t>>& board){
+Position Solver::solve(std::vector<std::vector<uint8_t>>& board, int turn){
     Position pos;
 	int x;
 	int y;
+	(void)turn;
 
 	while (true) {
 		x = _randomGen(board.size());

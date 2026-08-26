@@ -28,7 +28,7 @@ class UI {
 		void _drawGrid();
 		void _drawBoard(const std::vector<std::vector<uint8_t>>& board);
 		void _drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn);
-		void _drawCircle(float x, float y, const sf::Color& color);
+		
 		
 
     public:
@@ -44,8 +44,9 @@ class UI {
 
         sf::RenderWindow& getWindow();
         float getGridSize();
+		void drawCircle(float x, float y, const sf::Color& color, const sf::Color& edgeColor);
         void drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color);
-		void draw(const std::vector<std::vector<uint8_t>>& board, std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn);
+		void draw(const std::vector<std::vector<uint8_t>>& board, std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn, Position& suggPos);
 };
 
 #endif

@@ -8,6 +8,8 @@ Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)),
     _turn = 1;
     _winner = 0;
     _ai = false;
+	_sugg = false;
+	_suggPos = Position({-1, -1});
 
 	_solver = Solver();
 
@@ -24,6 +26,8 @@ Gomoku::~Gomoku(){
 void Gomoku::_reset(){
     _turn = 1;
     _winner = 0;
+
+	_suggPos = Position({-1, -1});
 
 	_board = std::vector<std::vector<uint8_t>>(SIZE, std::vector<uint8_t>(SIZE));
 
@@ -115,7 +119,7 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 
 
 Position Gomoku::_gomokuSolver(){
-    return _solver.solve(_board);
+    return _solver.solve(_board, _turn);
 }
 
 
@@ -223,6 +227,12 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 			capture(x, y);
 			_winner = _checkWinning(_turn, x, y);
 			_turn = 1;
+		} else if (_sugg){
+			// std::cout << _sugg << std::endl;
+			_suggPos = _gomokuSolver();
+		} else {
+			_suggPos.x = -1;
+			_suggPos.y = -1;
 		}
 	}
 	return _board;
@@ -232,7 +242,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
 	
-	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn);
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
 	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
 	_ui.drawText(winningMessage, 20, 0.5, 0.5, sf::Color(0, 0, 0));
 	std::cout << winningMessage << std::endl;
@@ -273,18 +283,23 @@ int Gomoku::run(){
 				if (keyPressed->scancode == sf::Keyboard::Scan::R){
 					std::cout << "Game is reset." << std::endl;
 					this->_reset();
-				}
-			}
-			if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()){
-				if (keyPressed->scancode == sf::Keyboard::Scan::A){
+				} else if (keyPressed->scancode == sf::Keyboard::Scan::A){
 					if (_ai) {_ai = false;}
 					else {_ai = true;}
 					std::cout << "AI is " << _ai << std::endl;
+				} else if (keyPressed->scancode == sf::Keyboard::Scan::S){
+					if (_sugg) {
+						_sugg = false;
+						std::cout << "AI suggestion is activated." << std::endl;
+					} else {
+						_sugg = true;
+						std::cout << "AI suggestion is deactivated." << std::endl;
+					}
 				}
 			}
 		}
 		_ui.getWindow().clear(sf::Color(255, 229, 204));
-		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn);
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
 	}
 	return 0;
 }
