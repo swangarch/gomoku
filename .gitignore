@@ -5,3 +5,5 @@ Gomoku
 *.swp
 
 SFML
+
+.DS_Store
