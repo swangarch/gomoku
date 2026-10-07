@@ -1,52 +1,34 @@
 # include "Gomoku.hpp"
 # include "Solver.hpp"
 
-
-Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)),
-	_ui(UI())
+Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1), _winner(0), _ai(false), _sugg(false), _suggPos(Position({-1, -1})), _captureStone({0, 0}), _winnerRecord({0, 0})
 {
-    _turn = 1;
-    _winner = 0;
-    _ai = false;
-	_sugg = false;
-	_suggPos = Position({-1, -1});
-
 	_solver = Solver();
-
-	_captureStone = {0, 0};
-	_winnerRecord = {0, 0};
+	_solver.setTimeLimit(0.5);
 }
-
 
 Gomoku::~Gomoku(){
 
 }
 
-
 void Gomoku::_reset(){
     _turn = 1;
     _winner = 0;
-
 	_suggPos = Position({-1, -1});
-
 	_board = std::vector<std::vector<uint8_t>>(SIZE, std::vector<uint8_t>(SIZE));
-
 	_captureStone = {0, 0};
 }
-
 
 void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
 
-
 int Gomoku::_checkWinning(int player, unsigned int x, unsigned int y){
-	if (_captureStone[0] >= 10) {return 1;} 
-	else if (_captureStone[1] >= 10) {return 2;}
+	if (_captureStone[0] >= Solver::CAPTURE_TO_WIN) {return 1;} 
+	else if (_captureStone[1] >= Solver::CAPTURE_TO_WIN) {return 2;}
     
 	return (_checkAlignmentWinning(player, x, y));
 }
-
 
 int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY){
 
@@ -85,7 +67,6 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 			int x = j;
 			int y = lastY - lastX + j;
 			if (y >= static_cast<int>(SIZE) || y < 0){
-				// Out of bound
 				win = false;
 				break;
 			}
@@ -103,7 +84,6 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 			int x = j;
 			int y = lastY + lastX - j;
 			if (y >= static_cast<int>(SIZE) || y < 0){
-				// Out of bound
 				win = false;
 				break;
 			}
@@ -117,11 +97,14 @@ int Gomoku::_checkAlignmentWinning(int player, unsigned int lastX, unsigned int 
 	return 0;
 }
 
-
 Position Gomoku::_gomokuSolver(){
-    return _solver.solve(_board, _turn);
+    Position pos = _solver.solve(_board, _turn, _captureStone);
+    std::cout << "Solver: depth " << _solver.getLastDepth()
+        << ", nodes " << _solver.getLastNodes()
+        << ", score " << _solver.getLastScore()
+        << ", line " << _solver.getLastPV() << std::endl;
+    return pos;
 }
-
 
 bool Gomoku::capture(int x, int y){
 
@@ -197,14 +180,18 @@ bool Gomoku::capture(int x, int y){
 	return captured;
 }
 
-
 bool Gomoku::isOnBoard(int x, int y) const {
 	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
 }
 
-
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
+		_board[x][y] = _turn;
+		_winner = _checkWinning(_turn, x, y);
+		if (_winner != 0){
+			return _board;
+		}
+		_board[x][y] = 0;
 		if (checkDoubleFreeThree(x, y))
 		{
 			std::cout << "Forbidden move: double three is illegal" << std::endl;
@@ -212,15 +199,16 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 		}
 		_board[x][y] = _turn;
 		capture(x, y);
-		std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
-		_winner = _checkWinning(_turn, x, y);
-		if (_winner != 0){
-			return _board;
-		}
+		//std::cout << "Updated: " << x << " " << y << " to " << _turn << std::endl;
 
 		_turn = _turn == 1 ? 2 : 1;
 		if (_turn == 2 && _ai) {
 			Position pos1 = _gomokuSolver();
+			if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
+				std::cout << "AI found no move." << std::endl;
+				_suggPos = Position({-1, -1});
+				return _board;
+			}
 			x = pos1.x;
 			y = pos1.y;
 			_board[x][y] = _turn;
@@ -228,7 +216,6 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 			_winner = _checkWinning(_turn, x, y);
 			_turn = 1;
 		} else if (_sugg){
-			// std::cout << _sugg << std::endl;
 			_suggPos = _gomokuSolver();
 		} else {
 			_suggPos.x = -1;
@@ -237,7 +224,6 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	}
 	return _board;
 }
-
 
 int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
@@ -251,7 +237,6 @@ int Gomoku::_winningHandler(){
 	this->_reset();
 	return true;
 }
-
 
 int Gomoku::run(){
 
@@ -303,7 +288,6 @@ int Gomoku::run(){
 	}
 	return 0;
 }
-
 
 bool Gomoku::checkDoubleFreeThree(int lastX, int lastY) const
 {
