@@ -3,3 +3,5 @@ Gomoku
 *.o
 
 *.swp
+
+SFML
