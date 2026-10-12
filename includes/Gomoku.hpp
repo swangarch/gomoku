@@ -2,14 +2,24 @@
 # define GOMOKU_HPP
 
 # include <SFML/Graphics.hpp>
+# include <array>
 # include <vector>
 # include <iostream>
-# include <random>
-# include <algorithm>
 # include "Solver.hpp"
 # include "Position.hpp"
 # include "UI.hpp"
-
+# define RED "\033[31m"
+# define GREEN "\033[32m"
+# define YELLOW "\033[33m"
+# define BLUE "\033[34m"
+# define MAGENTA "\033[35m"
+# define CYAN "\033[36m"
+# define GRAY "\033[90m"
+# define BOLD "\033[1m"
+# define UNDER "\033[4m"
+# define BLINK "\033[5m"
+# define ERASE = "\033[2K\r"
+# define RESET "\033[0m"
 
 class Gomoku {
 	public:
@@ -27,9 +37,19 @@ class Gomoku {
 		int run();
 		void useAI(bool ai);
 
+		static bool isOnBoard(int x, int y);
+		static int checkWinning(const std::vector<std::vector<uint8_t>>& board,
+				int player, unsigned int lastX, unsigned int lastY,
+				const std::array<int, 2>& captureStone);
+		static bool capture(std::vector<std::vector<uint8_t>>& board,
+				int x, int y, int turn, std::array<int, 2>& captureStone,
+				std::array<int, 2>* captured = nullptr);
+		static bool checkDoubleFreeThree(const std::vector<std::vector<uint8_t>>& board,
+				int turn, int lastX, int lastY);
 
 	private:
 		std::vector<std::vector<uint8_t>> _board;
+		std::vector<double> solveTime;
 		Solver _solver;
 		UI _ui;
 
@@ -42,17 +62,9 @@ class Gomoku {
 		std::array<int, 2> _captureStone = {0, 0};
 		std::array<int, 2> _winnerRecord = {0, 0};
 
-		int _checkWinning(int player, unsigned int lastX, unsigned int lastY);
-		int _checkAlignmentWinning(int player, unsigned int lastX, unsigned int lastY);
 		int _winningHandler();
-
-		bool capture(int x, int y);
-		bool isOnBoard(int x, int y) const;
-
 		Position _gomokuSolver();
 		std::vector< std::vector<uint8_t> > _updateBorad(int x, int y);
-		bool checkDoubleFreeThree(int lastX, int lastY) const;
-
 		void _reset();
 };
 

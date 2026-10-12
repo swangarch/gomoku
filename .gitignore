@@ -1,5 +1,7 @@
-gomoku
+Gomoku
 
 *.o
 
+*.swp
 
+SFML
