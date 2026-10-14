@@ -236,6 +236,8 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 		capture(_board, x, y, _turn, _captureStone);
 
 		_turn = 3 ^ _turn;
+		_ui.getWindow().clear(sf::Color(255, 229, 204));
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
 		if (_turn == 2 && _ai) {
 			Position pos1 = _gomokuSolver();
 			if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
@@ -262,9 +264,8 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
 	
-	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
 	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
-	_ui.drawText(winningMessage, 20, 0.5, 0.5, sf::Color(0, 0, 0));
 	std::cout << winningMessage << std::endl;
 	_winnerRecord[_winner - 1] += 1;
 	sf::sleep(sf::seconds(3));
@@ -319,7 +320,7 @@ int Gomoku::run(){
 			}
 		}
 		_ui.getWindow().clear(sf::Color(255, 229, 204));
-		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos);
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
 	}
 	return 0;
 }

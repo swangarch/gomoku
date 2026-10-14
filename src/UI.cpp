@@ -1,15 +1,37 @@
 # include "UI.hpp"
 
 UI::UI(): 
-    _font("assets/fonts/ARIALBD.TTF"),
-	_texture("assets/images/texture_board.jpg"),
-	_sprite(_texture)
+    // _fontTitle("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
+	// _fontTitle("assets/fonts/MuseoModerno-VariableFont_wght.TTF"), XXX
+	// _fontTitle("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
+	_fontTitle("assets/fonts/SpecialElite-Regular.TTF"),
+	_fontMain("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
+	_fontSmall("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
+
+	_texture("assets/images/texture_board.png"),
+	_texture_object("assets/images/texture_board_square.jpg"),
+	_texture_UI("assets/images/board.jpg"),
+
+	_sprite(_texture),
+	_sprite_object(_texture_object),
+	_sprite_UI(_texture_UI)
 {
     _windowHeight = 600;
     _windowWidth = 800;
     _circleSize = 0.85 * 0.5 * _windowHeight / (SIZE + 2);
     _gridSize = _windowHeight / (SIZE + 2);
 	_gridThickness = 0.2;
+
+	_colorWhiteShadow = sf::Color(200, 200, 200);
+	_colorWhiteEdge = sf::Color(210, 210, 210);
+	_colorWhitePlatform = sf::Color(230, 230, 230);
+	_colorWhite = sf::Color(250, 250, 250);
+	_colorBlackShadow = sf::Color(50, 50, 50);
+	_colorBlackEdge = sf::Color(70, 70, 70);
+	_colorBlackPlatform = sf::Color(100, 100, 100);
+	_colorBlack = sf::Color(130, 130, 130);
+
+	_sprite.setScale({0.57f, 0.55f});
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _window.setFramerateLimit(10);
@@ -59,84 +81,133 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
 			if (board[i][j] == 0){
 				continue;
 			}
-			if (board[i][j] == 1){	
-				this->drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
-			} else if (board[i][j] == 2) {
-				this->drawCircle(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
-			}
+			// this->drawCircle(_gridSize * (i + 1) + 3.f,
+			// _gridSize * (j + 1) + 3.f, _circleSize,
+			// sf::Color(30, 30, 30), sf::Color(30, 30, 30));
+
+			drawStone(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, _circleSize, board[i][j]);
 		}
 	}
 }
+
 		
 void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn){
 
 	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
 
 	// Title
-	drawText("Gomoku", 40, 0.f, 0.1, sf::Color(0, 0, 0));
+	drawText("Gomoku", 50, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
+	drawText("Gomoku", 50, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
+
+	// Turn
+	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
+	drawStone(recMidX - 2.f * _gridSize, 0.3f * _windowHeight, _circleSize, turn);
 
 	// Capture
-	drawText(std::string("Capture stone\nWhite ") + std::to_string(captureStone[0]) + std::string("    Black ") + std::to_string(captureStone[1]), 15, 0.f, 0.5, sf::Color(0, 0, 0));
+	drawText(std::string("Capture stone\n"), 15, 0.f, 0.37f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.1f, 0.40f, sf::Color(0, 0, 0), _fontSmall);
 	
 	// Winner
-	drawText(std::string("Score\nWhite ") + std::to_string(winnerRecord[0]) + std::string("    Black ") + std::to_string(winnerRecord[1]), 15, 0.f, 0.6, sf::Color(0, 0, 0));
-	
-	drawCircle(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
-	drawCircle(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
+	drawText(std::string("Score\n"), 15, 0.f, 0.50f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.1f, 0.53f, sf::Color(0, 0, 0), _fontSmall);
 
-    if (turn == 1) {
-        drawCircle(recMidX - 2.f * _gridSize, 0.23f * _windowHeight, sf::Color(250, 250, 250), sf::Color(20, 20, 20));
-    } else if (turn == 2) {
-        drawCircle(recMidX - 2.f * _gridSize, 0.23f * _windowHeight, sf::Color(70, 70, 70), sf::Color(20, 20, 20));
-    }
-    
-	// Turn
-	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.3, sf::Color(0, 0, 0));
-	
+	drawStone(recMidX - 2.f * _gridSize, 0.62f * _windowHeight, _circleSize, 1);
+	drawStone(recMidX + 0.f * _gridSize, 0.62f * _windowHeight, _circleSize, 2);
+
 	// AI
-	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.4, sf::Color(0, 0, 0));
-
+	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
+	
+	if (ai){
+		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(140, 180, 125), sf::Color(140, 230, 125));
+	} else {
+		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(190, 120, 125), sf::Color(230, 120, 125));
+	}
+	
 	// Notice
-	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.8, sf::Color(0, 0, 0));
+	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
 }
 
 
-void UI::drawCircle(float x, float y, const sf::Color& color, const sf::Color& edgeColor){
-    sf::CircleShape shape(_circleSize);
+void UI::drawCircle(float x, float y, float radius, const sf::Color& color, const sf::Color& edgeColor){
+    sf::CircleShape shape(radius);
 	shape.setPosition({x, y});
 	shape.setOutlineThickness(2.f);
 	shape.setOutlineColor(edgeColor);	
 	shape.setFillColor(color);
 	_window.draw(shape);
 }
+
+
+void UI::drawStone(float x, float y, float radius, int turn){
+	drawCircle(x + 2.f, y + 2.f, _circleSize, sf::Color(30, 30, 30), sf::Color(30, 30, 30));
+    if (turn == 1) {
+        drawCircle(x, y, radius, _colorWhiteShadow, _colorWhiteShadow);
+		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorWhitePlatform, _colorWhitePlatform);
+		drawCircle(x + radius* 0.4, y + radius * 0.4, radius * 0.3, _colorWhite, _colorWhite);
+    } else if (turn == 2) {
+        drawCircle(x, y, radius, _colorBlackShadow, _colorBlackShadow);
+		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorBlackPlatform, _colorBlackPlatform);
+		drawCircle(x + radius * 0.4, y + radius * 0.4, radius * 0.3, _colorBlack, _colorBlack);
+    }
+}
 		
-void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color){
-    sf::Text text = sf::Text(_font, str, size);
+void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color, sf::Font& font){
+    sf::Text text = sf::Text(font, str, size);
 
 	text.setFillColor(color);
 	text.move({static_cast<float>(_windowHeight + rel_x * (_windowWidth - _windowHeight)), 
 				static_cast<float>(rel_y * _windowHeight)});
 	_window.draw(text);
 }
+
+void UI::drawWinningText(const std::string& str, int size, float x, float y){
+    sf::Text text = sf::Text(_fontTitle, str, size);
+
+	text.setFillColor(sf::Color(25, 25, 25));
+	text.move({x, y});
+	_window.draw(text);
+	text.setFillColor(sf::Color(235, 35, 45));
+	text.move({-1.f, -1.f});
+	_window.draw(text);
+}
 		
 void UI::draw(const std::vector<std::vector<uint8_t>>& board,
         std::array<int, 2>& captureStone,
 		std::array<int, 2>& winnerRecord,
-        bool ai, int turn, Position& suggPos){
+        bool ai, int turn, Position& suggPos, int winner){
     // Texture
 	_window.draw(_sprite);
 
+	sf::RectangleShape rectangle({0.91f * _windowHeight, 0.91f * _windowHeight});
+	rectangle.setPosition({0.04f * _windowHeight, 0.04f * _windowHeight});
+	rectangle.setFillColor(sf::Color(70, 70, 70));
+	_window.draw(rectangle);
+	rectangle.setFillColor(sf::Color::White);
+	rectangle.setTexture(&_texture_object);
+	rectangle.setPosition({0.035f * _windowHeight, 0.035f * _windowHeight});
+	_window.draw(rectangle);
+
+	
+	// _sprite_object.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
+	// _sprite_object.setScale({0.412f, 0.412f});
+	// _window.draw(_sprite_object);
+
+	// _sprite_UI.setPosition({0.f, 10.f});
+	// _sprite_UI.setScale({0.1f, 0.1f});
+	// _window.draw(_sprite_UI);
     _drawBoard(board);
 	_drawUI(captureStone, winnerRecord, ai, turn);
 
     // Draw suggestion
     if (!ai && suggPos.x >= 0){
-        if (turn == 1){
-            drawCircle(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, sf::Color(230, 230, 230), sf::Color(210, 210, 210));
-        } else if (turn == 2){
-            drawCircle(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, sf::Color(180, 180, 180), sf::Color(210, 210, 210));
-        }
+		drawStone(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, _circleSize, turn);
     }
 
+	if (winner != 0){
+		std::string winningMessage = winner == 1? std::string("White win!") : std::string("Black win!");
+		int textSize = 50;
+		drawWinningText(winningMessage, textSize, 0.5f * _windowWidth - 6 * textSize * 0.5, 0.5f * _windowHeight - textSize * 0.5);
+	}
+	
 	_window.display();
 }
