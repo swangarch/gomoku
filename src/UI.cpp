@@ -6,10 +6,10 @@ UI::UI():
 	// _fontTitle("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
 	_fontTitle("assets/fonts/SpecialElite-Regular.TTF"),
 	_fontMain("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
-	_fontSmall("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
+	_fontSmall("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
 
-	_texture("assets/images/texture_board.jpg"),
-	_texture_object("assets/images/board.jpg"),
+	_texture("assets/images/texture_board.png"),
+	_texture_object("assets/images/texture_board_square.jpg"),
 	_texture_UI("assets/images/board.jpg"),
 
 	_sprite(_texture),
@@ -26,10 +26,12 @@ UI::UI():
 	_colorWhiteEdge = sf::Color(210, 210, 210);
 	_colorWhitePlatform = sf::Color(230, 230, 230);
 	_colorWhite = sf::Color(250, 250, 250);
-	_colorBlackShadow = sf::Color(70, 70, 70);
-	_colorBlackEdge = sf::Color(100, 100, 100);
-	_colorBlackPlatform = sf::Color(110, 110, 110);
+	_colorBlackShadow = sf::Color(50, 50, 50);
+	_colorBlackEdge = sf::Color(70, 70, 70);
+	_colorBlackPlatform = sf::Color(100, 100, 100);
 	_colorBlack = sf::Color(130, 130, 130);
+
+	_sprite.setScale({0.57f, 0.55f});
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _window.setFramerateLimit(10);
@@ -79,9 +81,9 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
 			if (board[i][j] == 0){
 				continue;
 			}
-			this->drawCircle(_gridSize * (i + 1) + 3.f,
-			_gridSize * (j + 1) + 3.f, _circleSize,
-			sf::Color(30, 30, 30), sf::Color(30, 30, 30));
+			// this->drawCircle(_gridSize * (i + 1) + 3.f,
+			// _gridSize * (j + 1) + 3.f, _circleSize,
+			// sf::Color(30, 30, 30), sf::Color(30, 30, 30));
 
 			drawStone(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, _circleSize, board[i][j]);
 		}
@@ -94,28 +96,35 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
 
 	// Title
-	drawText("Gomoku", 50, -0.11f, 0.11, sf::Color(0, 0, 0), _fontTitle);
-	drawText("Gomoku", 50, -0.105f, 0.105, sf::Color(173, 106, 0), _fontTitle);
+	drawText("Gomoku", 50, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
+	drawText("Gomoku", 50, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
 
 	// Turn
-	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.36f, sf::Color(0, 0, 0), _fontMain);
-
-	drawStone(recMidX - 2.f * _gridSize, 0.4f * _windowHeight, _circleSize, turn);
-
-	// AI
-	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.46, sf::Color(0, 0, 0), _fontMain);
+	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
+	drawStone(recMidX - 2.f * _gridSize, 0.3f * _windowHeight, _circleSize, turn);
 
 	// Capture
-	drawText(std::string("Capture stone\nWhite ") + std::to_string(captureStone[0]) + std::string("    Black ") + std::to_string(captureStone[1]), 15, 0.f, 0.52f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::string("Capture stone\n"), 15, 0.f, 0.37f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.1f, 0.40f, sf::Color(0, 0, 0), _fontSmall);
 	
 	// Winner
-	drawText(std::string("Score\nWhite ") + std::to_string(winnerRecord[0]) + std::string("    Black ") + std::to_string(winnerRecord[1]), 15, 0.f, 0.6, sf::Color(0, 0, 0), _fontMain);
-	
-	drawStone(recMidX - 2.f * _gridSize, 0.68f * _windowHeight, _circleSize, 1);
-	drawStone(recMidX + 0.f * _gridSize, 0.68f * _windowHeight, _circleSize, 2);
+	drawText(std::string("Score\n"), 15, 0.f, 0.50f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.1f, 0.53f, sf::Color(0, 0, 0), _fontSmall);
 
+	drawStone(recMidX - 2.f * _gridSize, 0.62f * _windowHeight, _circleSize, 1);
+	drawStone(recMidX + 0.f * _gridSize, 0.62f * _windowHeight, _circleSize, 2);
+
+	// AI
+	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
+	
+	if (ai){
+		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(140, 180, 125), sf::Color(140, 230, 125));
+	} else {
+		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(190, 120, 125), sf::Color(230, 120, 125));
+	}
+	
 	// Notice
-	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.8, sf::Color(0, 0, 0), _fontMain);
+	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
 }
 
 
@@ -130,6 +139,7 @@ void UI::drawCircle(float x, float y, float radius, const sf::Color& color, cons
 
 
 void UI::drawStone(float x, float y, float radius, int turn){
+	drawCircle(x + 2.f, y + 2.f, _circleSize, sf::Color(30, 30, 30), sf::Color(30, 30, 30));
     if (turn == 1) {
         drawCircle(x, y, radius, _colorWhiteShadow, _colorWhiteShadow);
 		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorWhitePlatform, _colorWhitePlatform);
@@ -167,10 +177,20 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
         bool ai, int turn, Position& suggPos, int winner){
     // Texture
 	_window.draw(_sprite);
+
+	sf::RectangleShape rectangle({0.91f * _windowHeight, 0.91f * _windowHeight});
+	rectangle.setPosition({0.04f * _windowHeight, 0.04f * _windowHeight});
+	rectangle.setFillColor(sf::Color(70, 70, 70));
+	_window.draw(rectangle);
+	rectangle.setFillColor(sf::Color::White);
+	rectangle.setTexture(&_texture_object);
+	rectangle.setPosition({0.035f * _windowHeight, 0.035f * _windowHeight});
+	_window.draw(rectangle);
+
 	
-	_sprite_object.setPosition({0.95f * _windowHeight, 0.28f * _windowHeight});
-	_sprite_object.setScale({0.3f, 0.3f});
-	_window.draw(_sprite_object);
+	// _sprite_object.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
+	// _sprite_object.setScale({0.412f, 0.412f});
+	// _window.draw(_sprite_object);
 
 	// _sprite_UI.setPosition({0.f, 10.f});
 	// _sprite_UI.setScale({0.1f, 0.1f});
