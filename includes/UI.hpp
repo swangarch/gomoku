@@ -23,13 +23,21 @@ class UI {
         sf::Font _fontTitle;
 		sf::Font _fontMain;
 		sf::Font _fontSmall;
-		sf::Texture _texture;
+		sf::Texture _texture_background;
 		sf::Texture _texture_object;
-		sf::Texture _texture_UI;
+		sf::Texture _texture_robot_break;
+		sf::Texture _texture_robot_off;
+		sf::Texture _texture_robot_on;
+		sf::Texture _texture_robot_happy;
+		sf::Texture _texture_robot_unhappy;
 
-		sf::Sprite _sprite;
+		sf::Sprite _sprite_background;
 		sf::Sprite _sprite_object;
-		sf::Sprite _sprite_UI;
+		sf::Sprite _sprite_robot_break;
+		sf::Sprite _sprite_robot_off;
+		sf::Sprite _sprite_robot_on;
+		sf::Sprite _sprite_robot_happy;
+		sf::Sprite _sprite_robot_unhappy;
 
 		sf::Color _colorWhiteShadow;
 		sf::Color _colorWhitePlatform;

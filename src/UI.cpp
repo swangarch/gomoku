@@ -1,20 +1,25 @@
 # include "UI.hpp"
 
 UI::UI(): 
-    // _fontTitle("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
-	// _fontTitle("assets/fonts/MuseoModerno-VariableFont_wght.TTF"), XXX
-	// _fontTitle("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
 	_fontTitle("assets/fonts/SpecialElite-Regular.TTF"),
 	_fontMain("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
 	_fontSmall("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
 
-	_texture("assets/images/texture_board.png"),
+	_texture_background("assets/images/texture_board.png"),
 	_texture_object("assets/images/texture_board_square.jpg"),
-	_texture_UI("assets/images/board.jpg"),
+	_texture_robot_break("assets/images/robot/break.png"),
+	_texture_robot_off("assets/images/robot/off.png"),
+	_texture_robot_on("assets/images/robot/on.png"),
+	_texture_robot_happy("assets/images/robot/happy.png"),
+	_texture_robot_unhappy("assets/images/robot/unhappy.png"),
 
-	_sprite(_texture),
+	_sprite_background(_texture_background),
 	_sprite_object(_texture_object),
-	_sprite_UI(_texture_UI)
+	_sprite_robot_break(_texture_robot_break),
+	_sprite_robot_off(_texture_robot_off),
+	_sprite_robot_on(_texture_robot_on),
+	_sprite_robot_happy(_texture_robot_happy),
+	_sprite_robot_unhappy(_texture_robot_unhappy)
 {
     _windowHeight = 600;
     _windowWidth = 800;
@@ -31,7 +36,17 @@ UI::UI():
 	_colorBlackPlatform = sf::Color(100, 100, 100);
 	_colorBlack = sf::Color(130, 130, 130);
 
-	_sprite.setScale({0.57f, 0.55f});
+	_sprite_background.setScale({0.57f, 0.55f});
+	_sprite_robot_break.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
+	_sprite_robot_break.setScale({0.412f, 0.412f});
+	_sprite_robot_off.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
+	_sprite_robot_off.setScale({52.f / _texture_robot_off.getSize().x, 52.f / _texture_robot_off.getSize().y});
+	_sprite_robot_on.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
+	_sprite_robot_on.setScale({52.f / _texture_robot_on.getSize().x, 52.f / _texture_robot_on.getSize().y});
+	_sprite_robot_happy.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
+	_sprite_robot_happy.setScale({0.412f, 0.412f});
+	_sprite_robot_unhappy.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
+	_sprite_robot_unhappy.setScale({0.412f, 0.412f});
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _window.setFramerateLimit(10);
@@ -81,10 +96,6 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
 			if (board[i][j] == 0){
 				continue;
 			}
-			// this->drawCircle(_gridSize * (i + 1) + 3.f,
-			// _gridSize * (j + 1) + 3.f, _circleSize,
-			// sf::Color(30, 30, 30), sf::Color(30, 30, 30));
-
 			drawStone(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, _circleSize, board[i][j]);
 		}
 	}
@@ -96,8 +107,8 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
 
 	// Title
-	drawText("Gomoku", 50, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
-	drawText("Gomoku", 50, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
+	drawText("Gomoku", 45, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
+	drawText("Gomoku", 45, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
 
 	// Turn
 	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
@@ -118,13 +129,12 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
 	
 	if (ai){
-		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(140, 180, 125), sf::Color(140, 230, 125));
+		_window.draw(_sprite_robot_on);
 	} else {
-		drawCircle(_windowHeight * 1.18f, _windowHeight * 0.72f, 10.f, sf::Color(190, 120, 125), sf::Color(230, 120, 125));
+		_window.draw(_sprite_robot_off);
 	}
-	
 	// Notice
-	drawText("Press R to reset game\nPress A to enable AI\nPress S for suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
+	drawText("R to reset game\nA to enable AI\nS for suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
 }
 
 
@@ -155,7 +165,7 @@ void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, co
     sf::Text text = sf::Text(font, str, size);
 
 	text.setFillColor(color);
-	text.move({static_cast<float>(_windowHeight + rel_x * (_windowWidth - _windowHeight)), 
+	text.move({static_cast<float>(_windowHeight + rel_x * (_windowWidth - _windowHeight) + 10.f), 
 				static_cast<float>(rel_y * _windowHeight)});
 	_window.draw(text);
 }
@@ -175,9 +185,9 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
         std::array<int, 2>& captureStone,
 		std::array<int, 2>& winnerRecord,
         bool ai, int turn, Position& suggPos, int winner){
-    // Texture
-	_window.draw(_sprite);
-
+   	
+	// Texture
+	_window.draw(_sprite_background);
 	sf::RectangleShape rectangle({0.91f * _windowHeight, 0.91f * _windowHeight});
 	rectangle.setPosition({0.04f * _windowHeight, 0.04f * _windowHeight});
 	rectangle.setFillColor(sf::Color(70, 70, 70));
@@ -187,14 +197,11 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
 	rectangle.setPosition({0.035f * _windowHeight, 0.035f * _windowHeight});
 	_window.draw(rectangle);
 
-	
-	// _sprite_object.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
-	// _sprite_object.setScale({0.412f, 0.412f});
-	// _window.draw(_sprite_object);
 
-	// _sprite_UI.setPosition({0.f, 10.f});
-	// _sprite_UI.setScale({0.1f, 0.1f});
-	// _window.draw(_sprite_UI);
+	// _window.draw(_sprite_robot_break);
+	// _window.draw(_sprite_robot_happy);
+	// _window.draw(_sprite_robot_off);
+
     _drawBoard(board);
 	_drawUI(captureStone, winnerRecord, ai, turn);
 
