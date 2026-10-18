@@ -1,25 +1,22 @@
 # include "UI.hpp"
 
 UI::UI(): 
-	_fontTitle("assets/fonts/SpecialElite-Regular.TTF"),
-	_fontMain("assets/fonts/Comfortaa-VariableFont_wght.TTF"),
-	_fontSmall("assets/fonts/Tektur-VariableFont_wdth,wght.TTF"),
+	_fontTitle("assets/fonts/SpecialElite-Regular.ttf"),
+	_fontMain("assets/fonts/Comfortaa-VariableFont_wght.ttf"),
+	_fontSmall("assets/fonts/Tektur-VariableFont_wdth,wght.ttf"),
 
 	_texture_background("assets/images/texture_board.png"),
 	_texture_object("assets/images/texture_board_square.jpg"),
-	_texture_robot_break("assets/images/robot/break.png"),
 	_texture_robot_off("assets/images/robot/off.png"),
 	_texture_robot_on("assets/images/robot/on.png"),
-	_texture_robot_happy("assets/images/robot/happy.png"),
-	_texture_robot_unhappy("assets/images/robot/unhappy.png"),
+	_texture_screen_happy("assets/images/robot/screen_happy.png"),
+	_texture_screen_unhappy("assets/images/robot/screen_unhappy.png"),
 
 	_sprite_background(_texture_background),
-	_sprite_object(_texture_object),
-	_sprite_robot_break(_texture_robot_break),
 	_sprite_robot_off(_texture_robot_off),
 	_sprite_robot_on(_texture_robot_on),
-	_sprite_robot_happy(_texture_robot_happy),
-	_sprite_robot_unhappy(_texture_robot_unhappy)
+	_sprite_screen_happy(_texture_screen_happy),
+	_sprite_screen_unhappy(_texture_screen_unhappy)
 {
     _windowHeight = 600;
     _windowWidth = 800;
@@ -37,16 +34,10 @@ UI::UI():
 	_colorBlack = sf::Color(130, 130, 130);
 
 	_sprite_background.setScale({0.57f, 0.55f});
-	_sprite_robot_break.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
-	_sprite_robot_break.setScale({0.412f, 0.412f});
 	_sprite_robot_off.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
 	_sprite_robot_off.setScale({52.f / _texture_robot_off.getSize().x, 52.f / _texture_robot_off.getSize().y});
 	_sprite_robot_on.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
 	_sprite_robot_on.setScale({52.f / _texture_robot_on.getSize().x, 52.f / _texture_robot_on.getSize().y});
-	_sprite_robot_happy.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
-	_sprite_robot_happy.setScale({0.412f, 0.412f});
-	_sprite_robot_unhappy.setPosition({0.05f * _windowHeight, 0.05f * _windowHeight});
-	_sprite_robot_unhappy.setScale({0.412f, 0.412f});
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
     _window.setFramerateLimit(10);
@@ -171,12 +162,12 @@ void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, co
 }
 
 void UI::drawWinningText(const std::string& str, int size, float x, float y){
-    sf::Text text = sf::Text(_fontTitle, str, size);
+    sf::Text text = sf::Text(_fontSmall, str, size);
 
 	text.setFillColor(sf::Color(25, 25, 25));
 	text.move({x, y});
 	_window.draw(text);
-	text.setFillColor(sf::Color(235, 35, 45));
+	text.setFillColor(sf::Color(100, 245, 255));
 	text.move({-1.f, -1.f});
 	_window.draw(text);
 }
@@ -198,10 +189,6 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
 	_window.draw(rectangle);
 
 
-	// _window.draw(_sprite_robot_break);
-	// _window.draw(_sprite_robot_happy);
-	// _window.draw(_sprite_robot_off);
-
     _drawBoard(board);
 	_drawUI(captureStone, winnerRecord, ai, turn);
 
@@ -211,9 +198,24 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
     }
 
 	if (winner != 0){
-		std::string winningMessage = winner == 1? std::string("White win!") : std::string("Black win!");
+		std::string winningMessage = ai
+			? (winner == 1 ? "You win!" : "AI win!")
+			: (winner == 1 ? "White win!" : "Black win!");
+
 		int textSize = 50;
-		drawWinningText(winningMessage, textSize, 0.5f * _windowWidth - 6 * textSize * 0.5, 0.5f * _windowHeight - textSize * 0.5);
+		float textX = 0.5f * _windowWidth - 6 * textSize * 0.5f;
+		float textY = 0.5f * _windowHeight - textSize * 0.5f;
+		sf::Text text(_fontSmall, winningMessage, textSize);
+		sf::FloatRect bounds = text.getLocalBounds();
+		// Fit the text into the empty screen area below the robot's face.
+		float scale = std::max((bounds.size.x + 48.f) / 740.f,
+			(bounds.size.y + 32.f) / 170.f);
+		sf::Sprite& robot = (!ai || winner == 1) ? _sprite_screen_happy : _sprite_screen_unhappy;
+		robot.setScale({scale, scale});
+		robot.setPosition({textX + bounds.position.x + bounds.size.x * 0.5f - 627.f * scale,
+			textY + bounds.position.y + bounds.size.y * 0.5f - 710.f * scale});
+		_window.draw(robot);
+		drawWinningText(winningMessage, textSize, textX, textY);
 	}
 	
 	_window.display();
