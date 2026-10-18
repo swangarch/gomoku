@@ -98,7 +98,7 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board, const Histo
 		
 void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn){
 
-	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f;
+	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f + 10.f;
 
 	// Title
 	drawText("Gomoku", 45, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
