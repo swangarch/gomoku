@@ -6,4 +6,10 @@ struct Position{
 	int y;
 };
 
+struct History{
+	int x;
+	int y;
+	int player;
+};
+
 #endif

@@ -47,7 +47,7 @@ class UI {
 
         void _drawGridLine(const sf::Vector2f& a, const sf::Vector2f& b, float thickness, const sf::Color& color);
 		void _drawGrid();
-		void _drawBoard(const std::vector<std::vector<uint8_t>>& board);
+		void _drawBoard(const std::vector<std::vector<uint8_t>>& board, const History& lastMove);
 		void _drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn);
 		
     public:
@@ -58,15 +58,21 @@ class UI {
 			BLACK = 1,
 			WHITE = 2
 		};
+		enum Mode
+		{
+			STONE = 0,
+			SUGGESTION = 1,
+			HISTORY = 2
+		};
         UI();
         ~UI();
 
         sf::RenderWindow& getWindow();
         float getGridSize();
 		void drawCircle(float x, float y, float radius, const sf::Color& color, const sf::Color& edgeColor);
-		void drawStone(float x, float y, float radius, int turn);
+		void drawStone(float x, float y, float radius, int turn, Mode mode = STONE);
         void drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color, sf::Font& font);
-		void draw(const std::vector<std::vector<uint8_t>>& board, std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn, Position& suggPos, int winner);
+		void draw(const std::vector<std::vector<uint8_t>>& board, std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn, const Position& suggPos, int winner, const History& lastMove);
 		void drawWinningText(const std::string& str, int size, float x, float y);
 };
 
