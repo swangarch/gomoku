@@ -79,7 +79,7 @@ void UI::_drawGrid(){
 	}
 }
 
-void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
+void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board, const History& lastMove){
     _drawGrid();
 
 	for (size_t i = 0; i < board.size(); i++) {
@@ -87,7 +87,10 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board){
 			if (board[i][j] == 0){
 				continue;
 			}
-			drawStone(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f, _circleSize, board[i][j]);
+			bool isLastMove = static_cast<int>(i) == lastMove.x
+				&& static_cast<int>(j) == lastMove.y && board[i][j] == lastMove.player;
+			drawStone(_gridSize * (i + 1) + 1.f, _gridSize * (j + 1) + 1.f,
+				_circleSize, isLastMove ? lastMove.player : board[i][j], isLastMove ? HISTORY : STONE);
 		}
 	}
 }
@@ -139,7 +142,13 @@ void UI::drawCircle(float x, float y, float radius, const sf::Color& color, cons
 }
 
 
-void UI::drawStone(float x, float y, float radius, int turn){
+void UI::drawStone(float x, float y, float radius, int turn, Mode mode){
+	if (mode == SUGGESTION) {
+		sf::Color color = turn == 1 ? _colorWhite : _colorBlackShadow;
+		color.a = 65;
+		drawCircle(x, y, radius, color, color);
+		return;
+	}
 	drawCircle(x + 2.f, y + 2.f, _circleSize, sf::Color(30, 30, 30), sf::Color(30, 30, 30));
     if (turn == 1) {
         drawCircle(x, y, radius, _colorWhiteShadow, _colorWhiteShadow);
@@ -150,6 +159,14 @@ void UI::drawStone(float x, float y, float radius, int turn){
 		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorBlackPlatform, _colorBlackPlatform);
 		drawCircle(x + radius * 0.4, y + radius * 0.4, radius * 0.3, _colorBlack, _colorBlack);
     }
+	if (mode == HISTORY) {
+		sf::CircleShape frame(radius);
+		frame.setPosition({x, y});
+		frame.setFillColor(sf::Color::Transparent);
+		frame.setOutlineColor(sf::Color(190, 100, 100));
+		frame.setOutlineThickness(2.f);
+		_window.draw(frame);
+	}
 }
 		
 void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color, sf::Font& font){
@@ -175,7 +192,7 @@ void UI::drawWinningText(const std::string& str, int size, float x, float y){
 void UI::draw(const std::vector<std::vector<uint8_t>>& board,
         std::array<int, 2>& captureStone,
 		std::array<int, 2>& winnerRecord,
-        bool ai, int turn, Position& suggPos, int winner){
+        bool ai, int turn, const Position& suggPos, int winner, const History& lastMove){
    	
 	// Texture
 	_window.draw(_sprite_background);
@@ -189,12 +206,12 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
 	_window.draw(rectangle);
 
 
-    _drawBoard(board);
+    _drawBoard(board, lastMove);
 	_drawUI(captureStone, winnerRecord, ai, turn);
 
     // Draw suggestion
     if (!ai && suggPos.x >= 0){
-		drawStone(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, _circleSize, turn);
+		drawStone(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, _circleSize, turn, SUGGESTION);
     }
 
 	if (winner != 0){

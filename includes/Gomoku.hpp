@@ -59,6 +59,8 @@ class Gomoku {
 		bool _sugg;
 		Position _suggPos;
 
+		std::vector<History> _moveHistory;
+
 		std::array<int, 2> _captureStone = {0, 0};
 		std::array<int, 2> _winnerRecord = {0, 0};
 

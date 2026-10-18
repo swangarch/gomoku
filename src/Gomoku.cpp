@@ -13,6 +13,8 @@ void Gomoku::_reset(){
     _turn = 1;
     _winner = 0;
 	_suggPos = Position({-1, -1});
+	_moveHistory.clear();
+	_moveHistory.push_back(History{-1, -1, -1});
 	_board = std::vector<std::vector<uint8_t>>(SIZE, std::vector<uint8_t>(SIZE));
 	_captureStone = {0, 0};
 	solveTime.clear();
@@ -224,20 +226,26 @@ Position Gomoku::_gomokuSolver(){
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
     if (_board[x][y] == 0){
 		_board[x][y] = _turn;
+		
 		_winner = checkWinning(_board, _turn, x, y, _captureStone);
-		if (_winner != 0) return _board;
+		if (_winner != 0) {
+			_moveHistory.push_back(History{x, y, _turn});
+			return _board;
+		}
 		_board[x][y] = 0;
 		if (checkDoubleFreeThree(_board, _turn, x, y))
 		{
 			std::cout << "Forbidden move: double three is illegal" << std::endl;
 			return _board;
 		}
+		_moveHistory.push_back(History{x, y, _turn});
 		_board[x][y] = _turn;
 		capture(_board, x, y, _turn, _captureStone);
 
 		_turn = 3 ^ _turn;
 		_ui.getWindow().clear(sf::Color(255, 229, 204));
-		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
 		if (_turn == 2 && _ai) {
 			Position pos1 = _gomokuSolver();
 			if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
@@ -247,6 +255,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 			}
 			x = pos1.x;
 			y = pos1.y;
+			_moveHistory.push_back(History{x, y, _turn});
 			_board[x][y] = _turn;
 			capture(_board, x, y, _turn, _captureStone);
 			_winner = checkWinning(_board, _turn, x, y, _captureStone);
@@ -264,7 +273,8 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
 	
-	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
 	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
 	std::cout << winningMessage << std::endl;
 	_winnerRecord[_winner - 1] += 1;
@@ -320,7 +330,8 @@ int Gomoku::run(){
 			}
 		}
 		_ui.getWindow().clear(sf::Color(255, 229, 204));
-		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _suggPos, _winner);
+		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
 	}
 	return 0;
 }
