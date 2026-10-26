@@ -58,7 +58,7 @@ class Solver {
 		};
 
 		static constexpr int TIME_LIMIT_MS = 500;
-		static constexpr int MAX_MOVES = 12;
+		static constexpr int MAX_MOVES = 25;
 
 		static constexpr int FIVE = 1000000;
 		static constexpr int OPEN_FOUR = 200000;
@@ -91,7 +91,7 @@ class Solver {
 		static bool _onBoard(int x, int y);
 		void _load(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone);
 
-		std::vector<Move> _generateMoves(int player, unsigned int depth);
+		std::vector<Move> _generateMoves(int player);
 		int _moveScore(int x, int y, int player);
 		int _winningMove(int player);
 

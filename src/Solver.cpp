@@ -217,7 +217,7 @@ int Solver::_moveScore(int x, int y, int player)
 	return score;
 }
 
-std::vector<Solver::Move> Solver::_generateMoves(int player, unsigned int depth)
+std::vector<Solver::Move> Solver::_generateMoves(int player)
 {
 	std::vector<Move> moves;
 	moves.reserve(CELLS);
@@ -236,8 +236,7 @@ std::vector<Solver::Move> Solver::_generateMoves(int player, unsigned int depth)
 		if (hasStone) break;
 	}
 
-	if (!hasStone)
-		return {{SIZE / 2, SIZE / 2, 0}};
+	if (!hasStone) return {{SIZE / 2, SIZE / 2, 0}};
 
 	bool near[CELLS]{};
 	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
@@ -263,17 +262,14 @@ std::vector<Solver::Move> Solver::_generateMoves(int player, unsigned int depth)
 	}
 
 	std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) { return a.score > b.score; });
+	if (moves.size() > MAX_MOVES) moves.resize(MAX_MOVES);
 
-	if (depth > 1 && moves.size() > MAX_MOVES)
-		moves.resize(MAX_MOVES);
 	return moves;
 }
 
 bool Solver::_timeUp()
 {
-	return false;
 	if (_aborted) return true;
-	if ((_nodes & 1023ULL) != 0) return false;
 
 	const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::steady_clock::now() - _start).count();
@@ -283,10 +279,11 @@ bool Solver::_timeUp()
 
 int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 {
+	_lastDepth = std::max(_lastDepth, depth);
 	++_nodes;
-	if (_timeUp()) return 0;
+	if ((_nodes & 1023ULL) == 0 && _timeUp()) return 0;
 
-	const int opponent = 3 - player;
+	const int opponent = 3 ^ player;
 	const uint64_t key = _hash(player);
 	const int originalAlpha = alpha;
 	const int originalBeta = beta;
@@ -306,10 +303,9 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		_pv[_undo.size()] = immediateWin;
 		return player == _rootPlayer ? WIN - static_cast<int>(depth) : -WIN + static_cast<int>(depth);
 	}
-	std::cout << "Search depth: " << depth << std::endl;
-	if (depth == 0) return _evaluate();
+	if (depth >= MAX_DEPTH) return _evaluate();
 
-	std::vector<Move> moves = _generateMoves(player, depth);
+	std::vector<Move> moves = _generateMoves(player);
 
 	if (moves.empty()) return _evaluate();
 
@@ -339,7 +335,7 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 	for (const Move& move : moves) {
 		if (!_play(move.x, move.y, player)) continue;
 
-		const int value = _minmax(depth - 1, alpha, beta, opponent);
+		const int value = _minmax(depth + 1, alpha, beta, opponent);
 		_unplay();
 
 		if (_aborted) return 0;
@@ -425,41 +421,21 @@ Position Solver::solve(const std::vector<std::vector<uint8_t>>& board, int turn,
 	int bestX = -1, bestY = -1;
 	int bestScore = -INF;
 
-	for (unsigned int depth = MIN_DEPTH; depth <= MAX_DEPTH; ++depth) {
-		if (_timeUp()) break;
+	std::fill(std::begin(_pv), std::end(_pv), -1);
 
-		_aborted = false;
-		std::fill(std::begin(_pv), std::end(_pv), -1);
-		const auto start = std::chrono::steady_clock::now();
-		const unsigned long long nodesBefore = _nodes;
+	const int score = _minmax(0, -INF, INF, _rootPlayer);
 
-		const int score = _minmax(depth, -INF, INF, _rootPlayer);
-
-		const auto elapsed =
-			std::chrono::duration_cast<std::chrono::milliseconds>(
-					std::chrono::steady_clock::now() - start).count();
-
-		std::cout << "Requested depth: " << depth
-			<< ", nodes: " << (_nodes - nodesBefore)
-			<< ", time: " << elapsed << " ms"
-			<< ", aborted: " << _aborted
-			<< std::endl;
-		if (_aborted) break;
-
-		if (_pv[0] >= 0) {
-			bestX = _pv[0] / SIZE;
-			bestY = _pv[0] % SIZE;
-			bestScore = score;
-			_lastDepth = depth;
-			_lastScore = score;
-		}
-
-		if (score >= WIN - static_cast<int>(MAX_DEPTH) || score <= -WIN + static_cast<int>(MAX_DEPTH))
-			break;
+	std::cout << "Best depth: " << _lastDepth << std::endl;
+	if (_pv[0] >= 0) {
+		bestX = _pv[0] / SIZE;
+		bestY = _pv[0] % SIZE;
+		bestScore = score;
+		_lastDepth = 10;
+		_lastScore = score;
 	}
 
 	if (bestX < 0) {
-		const std::vector<Move> fallback = _generateMoves(_rootPlayer, 1);
+		const std::vector<Move> fallback = _generateMoves(_rootPlayer);
 		if (!fallback.empty()) {
 			bestX = fallback.front().x;
 			bestY = fallback.front().y;
