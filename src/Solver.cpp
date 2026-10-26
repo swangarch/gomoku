@@ -283,20 +283,16 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 	++_nodes;
 	if ((_nodes & 1023ULL) == 0 && _timeUp()) return 0;
 
-	const int opponent = 3 ^ player;
-	const uint64_t key = _hash(player);
-	const int originalAlpha = alpha;
-	const int originalBeta = beta;
+	const int opponent = 3 ^ player, originalAlpha = alpha, originalBeta = beta;
 	int tableMove = -1;
+	const uint64_t key = _hash(player);
 	auto cached = _table.find(key);
 	if (cached != _table.end()) {
 		tableMove = cached->second.move;
-		if (cached->second.depth >= depth) {
-			if (cached->second.bound == 0) return cached->second.score;
-			if (cached->second.bound == 1) alpha = std::max(alpha, cached->second.score);
-			else beta = std::min(beta, cached->second.score);
-			if (alpha >= beta) return cached->second.score;
-		}
+		if (cached->second.bound == 0) return cached->second.score;
+		if (cached->second.bound == 1) alpha = std::max(alpha, cached->second.score);
+		else beta = std::min(beta, cached->second.score);
+		if (alpha >= beta) return cached->second.score;
 	}
 	const int immediateWin = _winningMove(player);
 	if (immediateWin >= 0) {
@@ -306,7 +302,6 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 	if (depth >= MAX_DEPTH) return _evaluate();
 
 	std::vector<Move> moves = _generateMoves(player);
-
 	if (moves.empty()) return _evaluate();
 
 	const bool maximizing = player == _rootPlayer;
@@ -363,12 +358,9 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		_pv[_undo.size()] = bestX * SIZE + bestY;
 	if (!_aborted) {
 		TableEntry entry{best, static_cast<int>(bestX * SIZE + bestY), depth, 0};
-		if (best <= originalAlpha)
-			entry.bound = 2;
-		else if (best >= originalBeta)
-			entry.bound = 1;
-		if (_table.size() > 250000)
-			_table.clear();
+		if (best <= originalAlpha) entry.bound = 2;
+		else if (best >= originalBeta) entry.bound = 1;
+		if (_table.size() > 250000) _table.clear();
 		_table[key] = entry;
 	}
 	return best;
