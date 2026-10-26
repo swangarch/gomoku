@@ -137,16 +137,15 @@ int Solver::_evaluate() const
 	{
 		for (int y = 0; y < static_cast<int>(SIZE); y++)
 		{
-			if (_board[x][y] != 0 && _board[x][y] != _rootPlayer) return 0;
+			if (_board[x][y] == (3 ^ rootPlayer)) continue;
 			mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
 			theirs = std::max(theirs, _scorePosition(x, y, 3 ^ _rootPlayer));
-
 		}
 	}
 
 	mine += _captureScore(_rootPlayer);
 	theirs += _captureScore(3 - _rootPlayer);
-	std::cout << mine << "   " << theirs << std::endl;
+	std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	return mine - theirs;
 }
 
@@ -306,7 +305,7 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		_pv[_undo.size()] = immediateWin;
 		return player == _rootPlayer ? WIN - static_cast<int>(depth) : -WIN + static_cast<int>(depth);
 	}
-	std::cout << depth << std::endl;
+	std::cout << "Search depth: " << depth << std::endl;
 	if (depth == 0) return _evaluate();
 
 	std::vector<Move> moves = _generateMoves(player, depth);
