@@ -137,7 +137,7 @@ int Solver::_evaluate() const
 	{
 		for (int y = 0; y < static_cast<int>(SIZE); y++)
 		{
-			if (_board[x][y] == (3 ^ rootPlayer)) continue;
+			if (_board[x][y] == (3 ^ _rootPlayer)) continue;
 			mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
 			theirs = std::max(theirs, _scorePosition(x, y, 3 ^ _rootPlayer));
 		}
@@ -145,7 +145,7 @@ int Solver::_evaluate() const
 
 	mine += _captureScore(_rootPlayer);
 	theirs += _captureScore(3 - _rootPlayer);
-	std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
+	//std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	return mine - theirs;
 }
 
@@ -271,6 +271,7 @@ std::vector<Solver::Move> Solver::_generateMoves(int player, unsigned int depth)
 
 bool Solver::_timeUp()
 {
+	return false;
 	if (_aborted) return true;
 	if ((_nodes & 1023ULL) != 0) return false;
 
@@ -429,7 +430,20 @@ Position Solver::solve(const std::vector<std::vector<uint8_t>>& board, int turn,
 
 		_aborted = false;
 		std::fill(std::begin(_pv), std::end(_pv), -1);
+		const auto start = std::chrono::steady_clock::now();
+		const unsigned long long nodesBefore = _nodes;
+
 		const int score = _minmax(depth, -INF, INF, _rootPlayer);
+
+		const auto elapsed =
+			std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::steady_clock::now() - start).count();
+
+		std::cout << "Requested depth: " << depth
+			<< ", nodes: " << (_nodes - nodesBefore)
+			<< ", time: " << elapsed << " ms"
+			<< ", aborted: " << _aborted
+			<< std::endl;
 		if (_aborted) break;
 
 		if (_pv[0] >= 0) {
