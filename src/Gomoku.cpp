@@ -9,6 +9,20 @@ Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1)
 
 Gomoku::~Gomoku(){}
 
+void Gomoku::printBoardCount() const
+{
+	int whitecnt = 0, blackcnt = 0;
+	for (int i = 0; i < 19; i++)
+	{
+		for (int j = 0; j < 19; j++)
+		{
+			if (_board[i][j] == WHITE) whitecnt++;
+			else if (_board[i][j] == BLACK) blackcnt++;
+		}
+	}
+	std::cout << "white: " << whitecnt << "   black: " << blackcnt << std::endl;		
+}
+
 void Gomoku::_reset(){
 	_turn = 1;
 	_winner = 0;
@@ -306,6 +320,8 @@ int Gomoku::run(){
 						continue;
 					}
 					_board = _updateBorad(x, y);
+					printBoardCount();
+					_solver._evaluate();
 					if (_winningHandler()){}
 				}
 			}

@@ -36,6 +36,7 @@ class Gomoku {
 
 		int run();
 		void useAI(bool ai);
+		void printBoardCount() const;
 
 		static bool isOnBoard(int x, int y);
 		static int checkWinning(const std::vector<std::vector<uint8_t>>& board,

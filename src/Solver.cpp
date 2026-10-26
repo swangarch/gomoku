@@ -133,19 +133,21 @@ int Solver::_captureScore(int player) const
 int Solver::_evaluate() const
 {
 	int mine = -INF, theirs = -INF;
+	const int opponent = 3 ^ _rootPlayer;
 	for (int x = 0; x < static_cast<int>(SIZE); x++)
 	{
 		for (int y = 0; y < static_cast<int>(SIZE); y++)
 		{
-			if (_board[x][y] == (3 ^ _rootPlayer)) continue;
-			mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
-			theirs = std::max(theirs, _scorePosition(x, y, 3 ^ _rootPlayer));
+			if (_board[x][y] == _rootPlayer)
+				mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
+			else if (_board[x][y] == opponent)
+				theirs = std::max(theirs, _scorePosition(x, y, opponent));
 		}
 	}
 
 	mine += _captureScore(_rootPlayer);
-	theirs += _captureScore(3 - _rootPlayer);
-	//std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
+	theirs += _captureScore(3 ^ _rootPlayer);
+	std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	return mine - theirs;
 }
 
@@ -417,7 +419,6 @@ Position Solver::solve(const std::vector<std::vector<uint8_t>>& board, int turn,
 
 	const int score = _minmax(0, -INF, INF, _rootPlayer);
 
-	std::cout << "Best depth: " << _lastDepth << std::endl;
 	if (_pv[0] >= 0) {
 		bestX = _pv[0] / SIZE;
 		bestY = _pv[0] % SIZE;

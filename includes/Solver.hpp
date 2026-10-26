@@ -28,6 +28,7 @@ class Solver {
 		Position solve(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone);
 
 		unsigned int getLastDepth() const;
+		int _evaluate() const;
 		unsigned long long getLastNodes() const;
 		int getLastScore() const;
 		std::string getLastPV() const;
@@ -97,7 +98,6 @@ class Solver {
 
 		bool _play(const int x, const int y, int player);
 		void _unplay();
-		int _evaluate() const;
 		int _scorePosition(int x, int y, int player) const;
 		int _captureScore(int player) const;
 		uint64_t _hash(int player) const;
