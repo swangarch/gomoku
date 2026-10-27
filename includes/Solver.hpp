@@ -13,6 +13,14 @@
 
 class Solver {
 	public:
+		enum Cell
+		{
+			EMPTY = 0,
+			BLACK = 1,
+			WHITE = 2
+		};
+
+		int _rootPlayer = 1;
 		static constexpr unsigned int SIZE = 19;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr unsigned int MIN_DEPTH = 1;
@@ -21,6 +29,7 @@ class Solver {
 
 		static constexpr int WIN = 1000000000;
 		static constexpr int INF = 2000000000;
+		std::vector<std::vector<uint8_t>> _board;
 
 		Solver() = default;
 		~Solver() = default;
@@ -72,9 +81,9 @@ class Solver {
 		static constexpr int CAPTURE = 5000;
 		static constexpr int CAPTURE_PROGRESS = 1000;
 
-		std::vector<std::vector<uint8_t>> _board;
+		//std::vector<std::vector<uint8_t>> _board;
 		std::array<int, 2> _captures{0, 0};
-		int _rootPlayer = 1;
+		//int _rootPlayer = 1;
 
 		unsigned long long _nodes = 0;
 		bool _aborted = false;

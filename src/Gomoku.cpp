@@ -237,48 +237,47 @@ Position Gomoku::_gomokuSolver(){
 }
 
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
-	if (_board[x][y] == 0){
-		_board[x][y] = _turn;
+	if (_board[x][y] != 0) return _board;
+	_board[x][y] = _turn;
 
-		_winner = checkWinning(_board, _turn, x, y, _captureStone);
-		if (_winner != 0) {
-			_moveHistory.push_back(History{x, y, _turn});
+	_winner = checkWinning(_board, _turn, x, y, _captureStone);
+	if (_winner != 0) {
+		_moveHistory.push_back(History{x, y, _turn});
+		return _board;
+	}
+	_board[x][y] = 0;
+	if (checkDoubleFreeThree(_board, _turn, x, y))
+	{
+		std::cout << "Forbidden move: double three is illegal" << std::endl;
+		return _board;
+	}
+	_moveHistory.push_back(History{x, y, _turn});
+	_board[x][y] = _turn;
+	capture(_board, x, y, _turn, _captureStone);
+
+	_turn = 3 ^ _turn;
+	_ui.getWindow().clear(sf::Color(255, 229, 204));
+	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
+	if (_turn == 2 && _ai) {
+		Position pos1 = _gomokuSolver();
+		if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
+			std::cout << "AI found no move." << std::endl;
+			_suggPos = Position({-1, -1});
 			return _board;
 		}
-		_board[x][y] = 0;
-		if (checkDoubleFreeThree(_board, _turn, x, y))
-		{
-			std::cout << "Forbidden move: double three is illegal" << std::endl;
-			return _board;
-		}
+		x = pos1.x;
+		y = pos1.y;
 		_moveHistory.push_back(History{x, y, _turn});
 		_board[x][y] = _turn;
 		capture(_board, x, y, _turn, _captureStone);
-
-		_turn = 3 ^ _turn;
-		_ui.getWindow().clear(sf::Color(255, 229, 204));
-		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
-				(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
-		if (_turn == 2 && _ai) {
-			Position pos1 = _gomokuSolver();
-			if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
-				std::cout << "AI found no move." << std::endl;
-				_suggPos = Position({-1, -1});
-				return _board;
-			}
-			x = pos1.x;
-			y = pos1.y;
-			_moveHistory.push_back(History{x, y, _turn});
-			_board[x][y] = _turn;
-			capture(_board, x, y, _turn, _captureStone);
-			_winner = checkWinning(_board, _turn, x, y, _captureStone);
-			_turn = 1;
-		} else if (_sugg){
-			_suggPos = _gomokuSolver();
-		} else {
-			_suggPos.x = -1;
-			_suggPos.y = -1;
-		}
+		_winner = checkWinning(_board, _turn, x, y, _captureStone);
+		_turn = 1;
+	} else if (_sugg){
+		_suggPos = _gomokuSolver();
+	} else {
+		_suggPos.x = -1;
+		_suggPos.y = -1;
 	}
 	return _board;
 }
@@ -310,19 +309,17 @@ int Gomoku::run(){
 				if (mb->button == sf::Mouse::Button::Left){
 					sf::Vector2i px = mb->position;
 
-					if (px.x < gridSize || px.y < gridSize){
-						continue;
-					}
+					if (px.x < gridSize || px.y < gridSize) continue;
 
 					unsigned int x = std::round((px.x - gridSize * 1.5) / gridSize);
 					unsigned int y = std::round((px.y - gridSize * 1.5) / gridSize);
-					if (x > SIZE - 1 || y > SIZE - 1){
-						continue;
-					}
+					if (x > SIZE - 1 || y > SIZE - 1) continue;
 					_board = _updateBorad(x, y);
-					printBoardCount();
-					_solver._evaluate();
-					if (_winningHandler()){}
+					/*printBoardCount();
+					_solver._rootPlayer = 3 ^ _turn;
+					_solver._board = _board;
+					_solver._evaluate();*/
+					if (_winningHandler()) {}
 				}
 			}
 			if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()){

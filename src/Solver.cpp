@@ -60,39 +60,65 @@ int Solver::_scorePosition(int x, int y, int player) const
 {
 	const int opponent = 3 ^ player;
 
-	static const int dirs[8][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}, {-1, -1}, {1, 1}, {-1, 1}, {1, -1}};
+	static const int dirs[4][2] = {{-1, 1}, {0, 1}, {1, 1}, {1, 0}};
 	int maxScore = STONE;
 	for (const auto& d : dirs)
 	{
-		int curScore = 0, stoneCount = 1, emptyCount = 0;
+		bool lastEmpty = false;
+		int curScore = 0, stoneCount = 0, emptyCount = 0;
 		int dx = d[0], dy = d[1];
-		bool longLine = false;
-		for (int step = 1; step <= 5; ++step) {
+		for (int step = -1; step >= -4; --step) {
 			const int nx = x + dx * step;
 			const int ny = y + dy * step;
 
-			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent)
-				break;
+			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent) break;
 
 			const uint8_t cell = _board[nx][ny];
-
 			if (cell == player)
 			{
 				++stoneCount;
+				lastEmpty = false;
 			}
 			else if (cell == 0)
 			{
 				++emptyCount;
+				if (lastEmpty) break;
+				lastEmpty = true;
 			}
-			if (step >= 4) longLine = true;
+		}
+		lastEmpty = false;
+		for (int step = 0; step <= 4; ++step) {
+			const int nx = x + dx * step;
+			const int ny = y + dy * step;
+
+			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent) break;
+
+			const uint8_t cell = _board[nx][ny];
+			if (cell == player)
+			{
+				++stoneCount;
+				lastEmpty = false;
+			}
+			else if (cell == 0)
+			{
+				++emptyCount;
+				if (lastEmpty) break;
+				lastEmpty = true;
+			}
 		}
 
-		if (!longLine) curScore = STONE;
-		else if (stoneCount >= 5) curScore = FIVE;
-		else if (stoneCount == 4) curScore = emptyCount ? OPEN_FOUR : FOUR;
-		else if (stoneCount == 3) curScore = emptyCount >= 2 ? OPEN_THREE : THREE;
-		else if (stoneCount == 2) curScore = emptyCount >= 3 ? OPEN_TWO : TWO;
+		bool longLine = stoneCount + emptyCount >= 5;
 
+		if (!longLine)
+			curScore = STONE;
+		else if (stoneCount >= 5 && emptyCount <= 1)
+			curScore = FIVE;
+		else if (stoneCount >= 4)
+			curScore = emptyCount ? OPEN_FOUR : FOUR;
+		else if (stoneCount >= 3)
+			curScore = emptyCount >= 2 ? OPEN_THREE : THREE;
+		else if (stoneCount >= 2)
+			curScore = emptyCount >= 3 ? OPEN_TWO : TWO;
 		maxScore = std::max(maxScore, curScore);
 	}
 	return maxScore;
@@ -145,9 +171,11 @@ int Solver::_evaluate() const
 		}
 	}
 
+	//std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	mine += _captureScore(_rootPlayer);
 	theirs += _captureScore(3 ^ _rootPlayer);
-	std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
+	//std::cout << "Root player: " << (_rootPlayer == WHITE ? "white" : "black") << std::endl;
+	//std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	return mine - theirs;
 }
 
