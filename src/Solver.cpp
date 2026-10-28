@@ -171,7 +171,6 @@ int Solver::_evaluate() const
 		}
 	}
 
-	//std::cout << "Mine : " <<  mine << "    Theirs : " << theirs << std::endl;
 	mine += _captureScore(_rootPlayer);
 	theirs += _captureScore(3 ^ _rootPlayer);
 	//std::cout << "Root player: " << (_rootPlayer == WHITE ? "white" : "black") << std::endl;
@@ -271,8 +270,8 @@ std::vector<Solver::Move> Solver::_generateMoves(int player)
 	bool near[CELLS]{};
 	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
 		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] == 0)
-				continue;
+			if (_board[x][y] == 0) continue;
+
 			for (int dx = -2; dx <= 2; ++dx) {
 				for (int dy = -2; dy <= 2; ++dy) {
 					const int nx = x + dx;
@@ -305,6 +304,42 @@ bool Solver::_timeUp()
 			std::chrono::steady_clock::now() - _start).count();
 	if (elapsed >= TIME_LIMIT_MS) _aborted = true;
 	return _aborted;
+}
+
+int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
+{
+	if (depth >= MAX_DEPTH) return _evaluate();
+
+	const bool maximizing = (player == _rootPlayer);
+	const int opponent = 3 ^ player;
+	int best = maximizing ? -INF : INF;
+
+	std::vector<Move> moves = _generateMoves(player);
+
+	for (const Move& move : moves)
+	{
+		if (!_play(move.x, move.y, player))
+			continue;
+
+		int score = _minmax(depth + 1, alpha, beta, opponent);
+		_unplay();
+
+		if (maximizing)
+		{
+			best = std::max(best, score);
+			alpha = std::max(alpha, best);
+		}
+		else
+		{
+			best = std::min(best, score);
+			beta = std::min(beta, best);
+		}
+
+		if (alpha >= beta)
+			break;
+	}
+
+	return best;
 }
 
 int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
