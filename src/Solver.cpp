@@ -65,13 +65,19 @@ int Solver::_scorePosition(int x, int y, int player) const
 	for (const auto& d : dirs)
 	{
 		bool lastEmpty = false;
+		bool hardStop = false;
 		int curScore = 0, stoneCount = 0, emptyCount = 0;
 		int dx = d[0], dy = d[1];
 		for (int step = -1; step >= -4; --step) {
 			const int nx = x + dx * step;
 			const int ny = y + dy * step;
 
-			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent) break;
+			if (!_onBoard(nx, ny)) break;
+			if (_board[nx][ny] == opponent)
+			{
+				if (!lastEmpty) hardStop = true;
+				break;
+			}
 
 			const uint8_t cell = _board[nx][ny];
 			if (cell == player)
@@ -91,7 +97,12 @@ int Solver::_scorePosition(int x, int y, int player) const
 			const int nx = x + dx * step;
 			const int ny = y + dy * step;
 
-			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent) break;
+			if (!_onBoard(nx, ny)) break;
+			if (_board[nx][ny] == opponent)
+			{
+				if (!lastEmpty) hardStop = true;
+				break;
+			}
 
 			const uint8_t cell = _board[nx][ny];
 			if (cell == player)
@@ -119,6 +130,7 @@ int Solver::_scorePosition(int x, int y, int player) const
 			curScore = emptyCount >= 2 ? OPEN_THREE : THREE;
 		else if (stoneCount >= 2)
 			curScore = emptyCount >= 3 ? OPEN_TWO : TWO;
+		if (hardStop) curScore /= 2;
 		maxScore = std::max(maxScore, curScore);
 	}
 	return maxScore;
@@ -233,15 +245,19 @@ int Solver::_moveScore(int x, int y, int player)
 	if (!_play(x, y, player)) return -INF;
 
 	int score = 0;
-	if (Gomoku::checkWinning(_board, player, x, y, _captures))
-		score += WIN / 2;
+	if (Gomoku::checkWinning(_board, player, x, y, _captures)) score += WIN / 2;
 
 	score += _scorePosition(x, y, player);
+	std::cout << "x: " << x << "     y: " << y << std::endl;
+	std::cout << "score: " << score << std::endl;
 	score -= _scorePosition(x, y, 3 ^ player) * 6 / 5;
+	std::cout << "score: " << score << std::endl;
 
 	score += (_captures[player - 1] * CAPTURE_PROGRESS);
+	std::cout << "score: " << score << std::endl;
 	const int center = static_cast<int>(SIZE / 2);
 	score -= std::abs(x - center) + std::abs(y - center);
+	std::cout << "score: " << score << std::endl;
 	_unplay();
 	return score;
 }
@@ -305,7 +321,7 @@ bool Solver::_timeUp()
 	if (elapsed >= TIME_LIMIT_MS) _aborted = true;
 	return _aborted;
 }
-
+/*
 int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 {
 	if (depth >= MAX_DEPTH) return _evaluate();
@@ -341,7 +357,7 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 
 	return best;
 }
-
+*/
 int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 {
 	_lastDepth = std::max(_lastDepth, depth);
@@ -367,6 +383,8 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 	if (depth >= MAX_DEPTH) return _evaluate();
 
 	std::vector<Move> moves = _generateMoves(player);
+	for (const auto& m : moves)
+		std::cout << "Move: \nX: " << m.x << "   Y: " << m.y << "    score: " << m.score << std::endl;
 	if (moves.empty()) return _evaluate();
 
 	const bool maximizing = player == _rootPlayer;

@@ -27,7 +27,7 @@ class Solver {
 		static constexpr unsigned int MAX_DEPTH = 10;
 		static constexpr int CAPTURE_TO_WIN = 10;
 
-		static constexpr int WIN = 1000000000;
+		static constexpr int WIN = 100000000;
 		static constexpr int INF = 2000000000;
 		std::vector<std::vector<uint8_t>> _board;
 

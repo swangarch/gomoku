@@ -313,6 +313,7 @@ int Gomoku::run(){
 
 					unsigned int x = std::round((px.x - gridSize * 1.5) / gridSize);
 					unsigned int y = std::round((px.y - gridSize * 1.5) / gridSize);
+					std::cout << "Player played at x: " << x << "    y: " << y << std::endl;
 					if (x > SIZE - 1 || y > SIZE - 1) continue;
 					_board = _updateBorad(x, y);
 					/*printBoardCount();
