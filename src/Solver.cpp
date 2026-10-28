@@ -204,53 +204,17 @@ uint64_t Solver::_hash(int player) const
 	return hash;
 }
 
-int Solver::_winningMove(int player)
-{
-	bool hasStone = false;
-	bool candidate[CELLS]{};
-	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
-		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] == 0)
-				continue;
-			hasStone = true;
-			for (int dx = -2; dx <= 2; ++dx) {
-				for (int dy = -2; dy <= 2; ++dy) {
-					const int nx = x + dx;
-					const int ny = y + dy;
-					if (_onBoard(nx, ny) && _board[nx][ny] == 0)
-						candidate[nx * SIZE + ny] = true;
-				}
-			}
-		}
-	}
-
-	if (!hasStone) return static_cast<int>(SIZE / 2) * SIZE + static_cast<int>(SIZE / 2);
-
-	for (unsigned int x = 0; x < SIZE; x++)
-	{
-		for (unsigned int y = 0; y < SIZE; y++)
-		{
-			if (!candidate[x * SIZE + y]) continue;
-			if (!_play(x, y, player)) continue;
-			const bool win = Gomoku::checkWinning(_board, player, x, y, _captures) != 0;
-			_unplay();
-			if (win) return x * SIZE + y;
-		}
-	}
-	return -1;
-}
-
 int Solver::_moveScore(int x, int y, int player)
 {
 	if (!_play(x, y, player)) return -INF;
 
 	int score = 0;
-	if (Gomoku::checkWinning(_board, player, x, y, _captures)) score += WIN / 2;
+	//if (Gomoku::checkWinning(_board, player, x, y, _captures)) score += WIN / 2;
 
 	score += _scorePosition(x, y, player);
 	std::cout << "x: " << x << "     y: " << y << std::endl;
 	std::cout << "score: " << score << std::endl;
-	score -= _scorePosition(x, y, 3 ^ player) * 6 / 5;
+	score += _scorePosition(x, y, 3 ^ player) * 6 / 5;
 	std::cout << "score: " << score << std::endl;
 
 	score += (_captures[player - 1] * CAPTURE_PROGRESS);
@@ -362,11 +326,12 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 {
 	_lastDepth = std::max(_lastDepth, depth);
 	++_nodes;
-	if ((_nodes & 1023ULL) == 0 && _timeUp()) return 0;
+	if (((_nodes & 1023ULL) == 0 && _timeUp()) || depth >= MAX_DEPTH) return _evaluate();
 
 	const int opponent = 3 ^ player, originalAlpha = alpha, originalBeta = beta;
 	int tableMove = -1;
 	const uint64_t key = _hash(player);
+
 	auto cached = _table.find(key);
 	if (cached != _table.end()) {
 		tableMove = cached->second.move;
@@ -375,12 +340,6 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		else beta = std::min(beta, cached->second.score);
 		if (alpha >= beta) return cached->second.score;
 	}
-	const int immediateWin = _winningMove(player);
-	if (immediateWin >= 0) {
-		_pv[_undo.size()] = immediateWin;
-		return player == _rootPlayer ? WIN - static_cast<int>(depth) : -WIN + static_cast<int>(depth);
-	}
-	if (depth >= MAX_DEPTH) return _evaluate();
 
 	std::vector<Move> moves = _generateMoves(player);
 	for (const auto& m : moves)
@@ -395,19 +354,6 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		auto it = std::find_if(moves.begin(), moves.end(),
 				[tableMove](const Move& move) { return move.x == static_cast<int>(tableMove / SIZE) && move.y == static_cast<int>(tableMove % SIZE); });
 		if (it != moves.end()) std::rotate(moves.begin(), it, it + 1);
-	}
-
-	const int opponentWin = _winningMove(opponent);
-	if (opponentWin >= 0) {
-		auto it = std::find_if(moves.begin(), moves.end(),
-				[opponentWin](const Move& move) { return move.x == static_cast<int>(opponentWin / SIZE) && move.y == static_cast<int>(opponentWin % SIZE); });
-		if (it == moves.end())
-			moves.insert(moves.begin(), {static_cast<int>(opponentWin / SIZE), static_cast<int>(opponentWin % SIZE), WIN});
-		else {
-			const Move forced = *it;
-			moves.clear();
-			moves.push_back(forced);
-		}
 	}
 
 	for (const Move& move : moves) {
@@ -437,8 +383,8 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		if (alpha >= beta) break;
 	}
 
-	if (bestX >= 0)
-		_pv[_undo.size()] = bestX * SIZE + bestY;
+	if (bestX < 0) return _evaluate();
+	_pv[_undo.size()] = bestX * SIZE + bestY;
 	if (!_aborted) {
 		TableEntry entry{best, static_cast<int>(bestX * SIZE + bestY), depth, 0};
 		if (best <= originalAlpha) entry.bound = 2;

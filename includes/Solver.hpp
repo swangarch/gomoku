@@ -68,13 +68,13 @@ class Solver {
 		};
 
 		static constexpr int TIME_LIMIT_MS = 500;
-		static constexpr int MAX_MOVES = 25;
+		static constexpr int MAX_MOVES = 12;
 
 		static constexpr int FIVE = 1000000;
-		static constexpr int OPEN_FOUR = 200000;
-		static constexpr int FOUR = 100000;
-		static constexpr int OPEN_THREE = 50000;
-		static constexpr int THREE = 10000;
+		static constexpr int OPEN_FOUR = 50000;
+		static constexpr int FOUR = 10000;
+		static constexpr int OPEN_THREE = 5000;
+		static constexpr int THREE = 1000;
 		static constexpr int OPEN_TWO = 50;
 		static constexpr int TWO = 10;
 		static constexpr int STONE = 1;
@@ -103,7 +103,6 @@ class Solver {
 
 		std::vector<Move> _generateMoves(int player);
 		int _moveScore(int x, int y, int player);
-		int _winningMove(int player);
 
 		bool _play(const int x, const int y, int player);
 		void _unplay();
