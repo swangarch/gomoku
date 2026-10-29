@@ -70,17 +70,14 @@ int Gomoku::checkWinning(const std::vector<std::vector<uint8_t>>& board, int pla
 
 			for (int i = 0; i < 5; ++i)
 			{
-				int x = static_cast<int>(lastX)
-					+ (start + i) * dir[0];
-				int y = static_cast<int>(lastY)
-					+ (start + i) * dir[1];
+				int x = static_cast<int>(lastX) + (start + i) * dir[0];
+				int y = static_cast<int>(lastY) + (start + i) * dir[1];
 
 				if (!isOnBoard(x, y) || board[x][y] != player)
 				{
 					win = false;
 					break;
 				}
-
 				line.push_back(Position{x, y});
 			}
 
@@ -141,32 +138,25 @@ bool Gomoku::checkDoubleFreeThree(const std::vector<std::vector<uint8_t>>& board
 		int x1 = lastX + dx1, y1 = lastY + dy1;
 		int x2 = lastX + dx2, y2 = lastY + dy2;
 
-		if (isOnBoard(x1, y1) && board[x1][y1] != opponentColor
-				&& isOnBoard(x2, y2) && board[x2][y2] != opponentColor)
+		if (isOnBoard(x1, y1) && board[x1][y1] != opponentColor && isOnBoard(x2, y2) && board[x2][y2] != opponentColor)
 			curCount = 1;
-		else
-			continue;
+		else continue;
 
 		int distance = 0;
-		while (isOnBoard(x1 + dx1, y1 + dy1)
-				&& board[x1 + dx1][y1 + dy1] != opponentColor && distance++ < 3) {
-			if (board[x1][y1] == turn)
-				curCount++;
+		while (isOnBoard(x1 + dx1, y1 + dy1) && board[x1 + dx1][y1 + dy1] != opponentColor && distance++ < 3) {
+			if (board[x1][y1] == turn) curCount++;
 			x1 += dx1;
 			y1 += dy1;
 		}
 
 		distance = 0;
-		while (isOnBoard(x2 + dx2, y2 + dy2)
-				&& board[x2 + dx2][y2 + dy2] != opponentColor && distance++ < 3) {
-			if (board[x2][y2] == turn)
-				curCount++;
+		while (isOnBoard(x2 + dx2, y2 + dy2) && board[x2 + dx2][y2 + dy2] != opponentColor && distance++ < 3) {
+			if (board[x2][y2] == turn) curCount++;
 			x2 += dx2;
 			y2 += dy2;
 		}
 
-		if (curCount >= 3 && ++threeCount >= 2)
-			return true;
+		if (curCount >= 3 && ++threeCount >= 2) return true;
 	}
 	return false;
 }
@@ -190,23 +180,21 @@ Position Gomoku::_gomokuSolver(){
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	if (_board[x][y] != 0) return _board;
 
-	_board[x][y] = _turn;
-
 	if (checkDoubleFreeThree(_board, _turn, x, y))
 	{
 		std::cout << "Forbidden move: double three is illegal" << std::endl;
 		return _board;
 	}
 
+	_moveHistory.push_back(History{x, y, _turn});
+	_board[x][y] = _turn;
+	capture(_board, x, y, _turn, _captureStone);
+
 	_winner = checkWinning(_board, _turn, x, y, _captureStone);
 	if (_winner != 0) {
 		_moveHistory.push_back(History{x, y, _turn});
 		return _board;
 	}
-	_board[x][y] = 0;
-	_moveHistory.push_back(History{x, y, _turn});
-	_board[x][y] = _turn;
-	capture(_board, x, y, _turn, _captureStone);
 
 	_turn = 3 ^ _turn;
 	_ui.getWindow().clear(sf::Color(255, 229, 204));
