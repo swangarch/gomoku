@@ -39,7 +39,7 @@ class Gomoku {
 		void printBoardCount() const;
 
 		static bool isOnBoard(int x, int y);
-		int checkWinning(const std::vector<std::vector<uint8_t>>& board,
+		static int checkWinning(const std::vector<std::vector<uint8_t>>& board,
 				int player, const std::array<int, 2>& captureStone);
 		static bool capture(std::vector<std::vector<uint8_t>>& board,
 				int x, int y, int turn, std::array<int, 2>& captureStone,

@@ -4,12 +4,26 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <unordered_map>
 #include <vector>
 #include "Position.hpp"
+
+# define RED "\033[31m"
+# define GREEN "\033[32m"
+# define YELLOW "\033[33m"
+# define BLUE "\033[34m"
+# define MAGENTA "\033[35m"
+# define CYAN "\033[36m"
+# define GRAY "\033[90m"
+# define BOLD "\033[1m"
+# define UNDER "\033[4m"
+# define BLINK "\033[5m"
+# define ERASE = "\033[2K\r"
+# define RESET "\033[0m"
 
 class Solver {
 	public:
@@ -24,7 +38,7 @@ class Solver {
 		static constexpr unsigned int SIZE = 19;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr unsigned int MIN_DEPTH = 1;
-		static constexpr unsigned int MAX_DEPTH = 10;
+		static constexpr unsigned int MAX_DEPTH = 1;
 		static constexpr int CAPTURE_TO_WIN = 10;
 
 		static constexpr int WIN = 100000000;
@@ -68,7 +82,7 @@ class Solver {
 		};
 
 		static constexpr int TIME_LIMIT_MS = 500;
-		static constexpr int MAX_MOVES = 12;
+		static constexpr int MAX_MOVES = 24;
 
 		static constexpr int FIVE = 1000000;
 		static constexpr int OPEN_FOUR = 50000;
