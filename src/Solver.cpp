@@ -60,9 +60,9 @@ void Solver::_unplay()
 int Solver::_scorePosition(int x, int y, int player) const
 {
 	const int opponent = 3 ^ player;
-
 	static const int dirs[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
 	int maxScore = STONE;
+
 	for (const auto& dir : dirs)
 	{
 		int stoneCount = 1;
@@ -80,14 +80,16 @@ int Solver::_scorePosition(int x, int y, int player) const
 
 				if (!_onBoard(nx, ny))
 				{
-					if (!lastEmpty) hardStop = true;
+					if (!lastEmpty)
+						hardStop = true;
 					break;
 				}
 
 				const uint8_t cell = _board[nx][ny];
 				if (cell == opponent)
 				{
-					if (!lastEmpty) hardStop = true;
+					if (!lastEmpty)
+						hardStop = true;
 					break;
 				}
 
@@ -107,13 +109,18 @@ int Solver::_scorePosition(int x, int y, int player) const
 		}
 
 		int curScore = STONE;
+		const bool longLine = stoneCount + emptyCount >= 5;
 
-		if (stoneCount + emptyCount >= 5)
+		if (longLine)
 		{
-			if (stoneCount >= 5) curScore = FIVE;
-			else if (stoneCount >= 4) curScore = emptyCount >= 2 && !hardStop ? OPEN_FOUR : FOUR;
-			else if (stoneCount >= 3) curScore = emptyCount >= 2 && !hardStop ? OPEN_THREE : THREE;
-			else if (stoneCount >= 2) curScore = emptyCount >= 3 && !hardStop ? OPEN_TWO : TWO;
+			if (stoneCount >= 5)
+				curScore = FIVE;
+			else if (stoneCount >= 4)
+				curScore = emptyCount >= 2 && !hardStop ? OPEN_FOUR : FOUR;
+			else if (stoneCount >= 3)
+				curScore = emptyCount >= 2 && !hardStop ? OPEN_THREE : THREE;
+			else if (stoneCount >= 2)
+				curScore = emptyCount >= 3 && !hardStop ? OPEN_TWO : TWO;
 		}
 
 		if (hardStop) curScore /= 2;
@@ -130,8 +137,7 @@ int Solver::_captureScore(int player) const
 
 	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
 		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] != player)
-				continue;
+			if (_board[x][y] != player) continue;
 
 			static const int dx[4] = {1, 0, 1, 1};
 			static const int dy[4] = {0, 1, 1, -1};
@@ -144,10 +150,8 @@ int Solver::_captureScore(int player) const
 					int x3 = x + 3 * dx[d] * sign;
 					int y3 = y + 3 * dy[d] * sign;
 
-					if (!_onBoard(x1, y1) || !_onBoard(x2, y2) || !_onBoard(x3, y3))
-						continue;
-					if (_board[x1][y1] == opponent && _board[x2][y2] == opponent && _board[x3][y3] == 0)
-						score -= CAPTURE_PROGRESS;
+					if (!_onBoard(x1, y1) || !_onBoard(x2, y2) || !_onBoard(x3, y3)) continue;
+					if (_board[x1][y1] == opponent && _board[x2][y2] == opponent && _board[x3][y3] == 0) score -= CAPTURE_PROGRESS;
 				}
 			}
 		}
@@ -159,37 +163,8 @@ int Solver::_evaluate() const
 {
 	const int opponent = 3 ^ _rootPlayer;
 
-	for (int player : {_rootPlayer, opponent})
-	{
-		if (_captures[player - 1] >= CAPTURE_TO_WIN) return player == _rootPlayer ? WIN : -WIN;
-
-		static const int dirs[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
-		for (int x = 0; x < static_cast<int>(SIZE); ++x)
-		{
-			for (int y = 0; y < static_cast<int>(SIZE); ++y)
-			{
-				if (_board[x][y] != player) continue;
-
-				for (const auto& dir : dirs)
-				{
-					const int endX = x + 4 * dir[0];
-					const int endY = y + 4 * dir[1];
-					if (!_onBoard(endX, endY)) continue;
-
-					bool five = true;
-					for (int i = 1; i < 5; ++i)
-					{
-						if (_board[x + i * dir[0]][y + i * dir[1]] != player)
-						{
-							five = false;
-							break;
-						}
-					}
-					if (five) return player == _rootPlayer ? WIN : -WIN;
-				}
-			}
-		}
-	}
+	if (_captures[_rootPlayer - 1] >= CAPTURE_TO_WIN) return WIN;
+	if (_captures[opponent - 1] >= CAPTURE_TO_WIN) return -WIN;
 
 	int mine = 0;
 	int theirs = 0;
@@ -197,10 +172,8 @@ int Solver::_evaluate() const
 	{
 		for (int y = 0; y < static_cast<int>(SIZE); ++y)
 		{
-			if (_board[x][y] == _rootPlayer)
-				mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
-			else if (_board[x][y] == opponent)
-				theirs = std::max(theirs, _scorePosition(x, y, opponent));
+			if (_board[x][y] == _rootPlayer) mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
+			else if (_board[x][y] == opponent) theirs = std::max(theirs, _scorePosition(x, y, opponent));
 		}
 	}
 
@@ -225,15 +198,16 @@ uint64_t Solver::_hash(int player) const
 
 int Solver::_moveScore(int x, int y, int player)
 {
-	if (!_play(x, y, player)) return -INF;
+	if (!_play(x, y, player))
+		return -INF;
 
-	int score = _evaluate();
+	const int winner = Gomoku::checkWinning(_board, player, _captures);
+	int score = winner != 0 ? (winner == _rootPlayer ? WIN : -WIN) : _evaluate();
+
 	if (player != _rootPlayer) score = -score;
 
-	const int center = static_cast<int>(SIZE / 2);
-	score -= std::abs(x - center) + std::abs(y - center);
-	std::cout << MAGENTA << "x: " << x << "     y: " << y << std::endl;
-	std::cout << "score: " << score << std::endl;
+	/*const int center = static_cast<int>(SIZE / 2);
+	score -= std::abs(x - center) + std::abs(y - center);*/
 
 	_unplay();
 	return score;
@@ -305,7 +279,8 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		return _evaluate();
 
 	const int stateScore = _evaluate();
-	if (std::abs(stateScore) >= WIN || depth >= MAX_DEPTH) return stateScore;
+	if (std::abs(stateScore) >= WIN || depth >= MAX_DEPTH)
+		return stateScore;
 
 	const int opponent = 3 ^ player;
 	const int originalAlpha = alpha;
@@ -352,11 +327,13 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 		if (!_play(move.x, move.y, player))
 			continue;
 
-		const int value = _minmax(depth + 1, alpha, beta, opponent);
+		const int winner = Gomoku::checkWinning(_board, player, _captures);
+		const int value = winner != 0
+			? (winner == _rootPlayer ? WIN : -WIN)
+			: _minmax(depth + 1, alpha, beta, opponent);
 		_unplay();
 
-		if (_aborted)
-			return 0;
+		if (_aborted) return 0;
 
 		if (maximizing)
 		{
@@ -379,12 +356,10 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 			beta = std::min(beta, best);
 		}
 
-		if (alpha >= beta)
-			break;
+		if (alpha >= beta) break;
 	}
 
-	if (bestX < 0)
-		return stateScore;
+	if (bestX < 0) return stateScore;
 
 	if (_undo.size() < MAX_DEPTH + 1)
 		_pv[_undo.size()] = bestX * SIZE + bestY;
@@ -392,12 +367,9 @@ int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
 	if (!_aborted)
 	{
 		TableEntry entry{best, static_cast<int>(bestX * SIZE + bestY), depth, 0};
-		if (best <= originalAlpha)
-			entry.bound = 2;
-		else if (best >= originalBeta)
-			entry.bound = 1;
-		if (_table.size() > 250000)
-			_table.clear();
+		if (best <= originalAlpha) entry.bound = 2;
+		else if (best >= originalBeta) entry.bound = 1;
+		if (_table.size() > 250000) _table.clear();
 		_table[key] = entry;
 	}
 
@@ -408,8 +380,7 @@ void Solver::_buildPV()
 {
 	_lastPV.clear();
 	for (unsigned int i = 0; i <= MAX_DEPTH && _pv[i] >= 0; ++i) {
-		if (i != 0)
-			_lastPV += ' ';
+		if (i != 0) _lastPV += ' ';
 		_lastPV += std::to_string(_pv[i] / SIZE);
 		_lastPV += ',';
 		_lastPV += std::to_string(_pv[i] % SIZE);

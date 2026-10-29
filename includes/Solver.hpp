@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
-#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -38,7 +37,7 @@ class Solver {
 		static constexpr unsigned int SIZE = 19;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr unsigned int MIN_DEPTH = 1;
-		static constexpr unsigned int MAX_DEPTH = 1;
+		static constexpr unsigned int MAX_DEPTH = 10;
 		static constexpr int CAPTURE_TO_WIN = 10;
 
 		static constexpr int WIN = 100000000;
