@@ -98,77 +98,28 @@ int Gomoku::checkWinning(const std::vector<std::vector<uint8_t>>& board, int pla
 
 bool Gomoku::capture(std::vector<std::vector<uint8_t>>& board, int x, int y, int turn, std::array<int, 2>& captureStone, std::array<int, 2>* captured)
 {
-	bool didCapture = false;
 	if (captured != nullptr) *captured = {-1, -1};
 
-	if (x + 3 < static_cast<int>(SIZE) && board[x + 3][y] == turn
-			&& board[x + 1][y] != 0 && board[x + 1][y] != turn
-			&& board[x + 2][y] != 0 && board[x + 2][y] != turn) {
-		if (captured != nullptr) *captured = {x + 1, y};
-		board[x + 1][y] = 0;
-		board[x + 2][y] = 0;
-		didCapture = true;
-	}
-	else if (x - 3 >= 0 && board[x - 3][y] == turn
-			&& board[x - 1][y] != 0 && board[x - 1][y] != turn
-			&& board[x - 2][y] != 0 && board[x - 2][y] != turn) {
-		if (captured != nullptr) *captured = {x - 1, y};
-		board[x - 1][y] = 0;
-		board[x - 2][y] = 0;
-		didCapture = true;
-	}
-	else if (y + 3 < static_cast<int>(SIZE) && board[x][y + 3] == turn
-			&& board[x][y + 1] != 0 && board[x][y + 1] != turn
-			&& board[x][y + 2] != 0 && board[x][y + 2] != turn) {
-		if (captured != nullptr) *captured = {x, y + 1};
-		board[x][y + 1] = 0;
-		board[x][y + 2] = 0;
-		didCapture = true;
-	}
-	else if (y - 3 >= 0 && board[x][y - 3] == turn
-			&& board[x][y - 1] != 0 && board[x][y - 1] != turn
-			&& board[x][y - 2] != 0 && board[x][y - 2] != turn) {
-		if (captured != nullptr) *captured = {x, y - 1};
-		board[x][y - 1] = 0;
-		board[x][y - 2] = 0;
-		didCapture = true;
-	}
-	else if (x + 3 < static_cast<int>(SIZE) && y + 3 < static_cast<int>(SIZE)
-			&& board[x + 3][y + 3] == turn
-			&& board[x + 1][y + 1] != 0 && board[x + 1][y + 1] != turn
-			&& board[x + 2][y + 2] != 0 && board[x + 2][y + 2] != turn) {
-		if (captured != nullptr) *captured = {x + 1, y + 1};
-		board[x + 1][y + 1] = 0;
-		board[x + 2][y + 2] = 0;
-		didCapture = true;
-	}
-	else if (x - 3 >= 0 && y - 3 >= 0 && board[x - 3][y - 3] == turn
-			&& board[x - 1][y - 1] != 0 && board[x - 1][y - 1] != turn
-			&& board[x - 2][y - 2] != 0 && board[x - 2][y - 2] != turn) {
-		if (captured != nullptr) *captured = {x - 1, y - 1};
-		board[x - 1][y - 1] = 0;
-		board[x - 2][y - 2] = 0;
-		didCapture = true;
-	}
-	else if (x + 3 < static_cast<int>(SIZE) && y - 3 >= 0 && board[x + 3][y - 3] == turn
-			&& board[x + 1][y - 1] != 0 && board[x + 1][y - 1] != turn
-			&& board[x + 2][y - 2] != 0 && board[x + 2][y - 2] != turn) {
-		if (captured != nullptr) *captured = {x + 1, y - 1};
-		board[x + 1][y - 1] = 0;
-		board[x + 2][y - 2] = 0;
-		didCapture = true;
-	}
-	else if (x - 3 >= 0 && y + 3 < static_cast<int>(SIZE) && board[x - 3][y + 3] == turn
-			&& board[x - 1][y + 1] != 0 && board[x - 1][y + 1] != turn
-			&& board[x - 2][y + 2] != 0 && board[x - 2][y + 2] != turn) {
-		if (captured != nullptr) *captured = {x - 1, y + 1};
-		board[x - 1][y + 1] = 0;
-		board[x - 2][y + 2] = 0;
-		didCapture = true;
+	const int directions[8][2] = {{1, 0}, {-1, 0},{0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+	for (const auto& dir : directions)
+	{
+		int dx = dir[0], dy = dir[1];
+		int x3 = x + 3 * dx, y3 = y + 3 * dy;
+
+		if (!isOnBoard(x3, y3)) continue;
+
+		if (board[x3][y3] == turn && board[x + dx][y + dy] == (3 ^ turn) && board[x + 2 * dx][y + 2 * dy] == (3 ^ turn))
+		{
+			if (captured != nullptr) *captured = {x + dx, y + dy};
+
+			board[x + dx][y + dy] = 0;
+			board[x + 2 * dx][y + 2 * dy] = 0;
+			captureStone[turn - 1] += 2;
+			return true;
+		}
 	}
 
-	if (didCapture) captureStone[turn - 1] += 2;
-	return didCapture;
+	return false;
 }
 
 bool Gomoku::isOnBoard(int x, int y)
@@ -238,7 +189,14 @@ Position Gomoku::_gomokuSolver(){
 
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	if (_board[x][y] != 0) return _board;
+
 	_board[x][y] = _turn;
+
+	if (checkDoubleFreeThree(_board, _turn, x, y))
+	{
+		std::cout << "Forbidden move: double three is illegal" << std::endl;
+		return _board;
+	}
 
 	_winner = checkWinning(_board, _turn, x, y, _captureStone);
 	if (_winner != 0) {
@@ -246,11 +204,6 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 		return _board;
 	}
 	_board[x][y] = 0;
-	if (checkDoubleFreeThree(_board, _turn, x, y))
-	{
-		std::cout << "Forbidden move: double three is illegal" << std::endl;
-		return _board;
-	}
 	_moveHistory.push_back(History{x, y, _turn});
 	_board[x][y] = _turn;
 	capture(_board, x, y, _turn, _captureStone);
