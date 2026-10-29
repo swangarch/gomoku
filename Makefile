@@ -33,6 +33,7 @@ LINUX_LINKS = -I"${HOME}/.local/include" \
 		-lsfml-graphics -lsfml-window -lsfml-system
 
 SRCS = src/Gomoku.cpp \
+	   src/Rules.cpp \
 	   src/Solver.cpp \
 	   src/UI.cpp \
 	   src/main.cpp

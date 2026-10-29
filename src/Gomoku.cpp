@@ -1,5 +1,6 @@
 # include "Gomoku.hpp"
 # include <cmath>
+# include "Rules.hpp"
 # include "Solver.hpp"
 
 Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1), _winner(0), _ai(false), _sugg(false), _suggPos(Position({-1, -1})), _captureStone({0, 0}), _winnerRecord({0, 0})
@@ -38,113 +39,25 @@ void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
 
-int Gomoku::checkWinning(const std::vector<std::vector<uint8_t>>& board, int player, const std::array<int, 2>& captureStone)
+int Gomoku::checkWinning(const Rules::Board& board, int player, const std::array<int, 2>& captures)
 {
-	if (captureStone[0] >= Solver::CAPTURE_TO_WIN) return 1;
-	if (captureStone[1] >= Solver::CAPTURE_TO_WIN) return 2;
-
-	int opponent = 3 ^ player;
-	static const int dirs[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
-	for (int x = 0; x < static_cast<int>(SIZE); ++x)
-	{
-		for (int y = 0; y < static_cast<int>(SIZE); ++y)
-		{
-			if (board[x][y] != opponent) continue;
-
-			for (const auto& dir : dirs)
-			{
-				int endX = x + 4 * dir[0];
-				int endY = y + 4 * dir[1];
-
-				if (!isOnBoard(endX, endY)) continue;
-
-				bool win = true;
-
-				for (int i = 1; i < 5; ++i)
-				{
-					int nx = x + i * dir[0];
-					int ny = y + i * dir[1];
-
-					if (board[nx][ny] != opponent)
-					{
-						win = false;
-						break;
-					}
-				}
-
-				if (win) return opponent;
-			}
-		}
-	}
-	return 0;
+ return Rules::checkWinning(board, player, captures);
 }
 
-bool Gomoku::capture(std::vector<std::vector<uint8_t>>& board, int x, int y, int turn, std::array<int, 2>& captureStone, std::array<int, 2>* captured)
+bool Gomoku::capture(Rules::Board& board, int x, int y, int player,
+                     std::array<int, 2>& captures, std::array<int, 2>* firstCaptured)
 {
-	if (captured != nullptr) *captured = {-1, -1};
-
-	const int directions[8][2] = {{1, 0}, {-1, 0},{0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
-	for (const auto& dir : directions)
-	{
-		int dx = dir[0], dy = dir[1];
-		int x3 = x + 3 * dx, y3 = y + 3 * dy;
-
-		if (!isOnBoard(x3, y3)) continue;
-
-		if (board[x3][y3] == turn && board[x + dx][y + dy] == (3 ^ turn) && board[x + 2 * dx][y + 2 * dy] == (3 ^ turn))
-		{
-			if (captured != nullptr) *captured = {x + dx, y + dy};
-
-			board[x + dx][y + dy] = 0;
-			board[x + 2 * dx][y + 2 * dy] = 0;
-			captureStone[turn - 1] += 2;
-			return true;
-		}
-	}
-
-	return false;
+ return Rules::capture(board, x, y, player, captures, firstCaptured);
 }
 
 bool Gomoku::isOnBoard(int x, int y)
 {
-	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+ return Rules::isOnBoard(x, y);
 }
 
-bool Gomoku::checkDoubleFreeThree(const std::vector<std::vector<uint8_t>>& board, int turn, int lastX, int lastY)
+bool Gomoku::checkDoubleFreeThree(const Rules::Board& board, int player, int x, int y)
 {
-	static const int dirs[8][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0},{-1, -1}, {1, 1}, {1, -1}, {-1, 1}};
-
-	uint8_t threeCount = 0;
-	uint8_t opponentColor = turn == 1 ? 2 : 1;
-
-	for (int i = 0; i < 4; ++i) {
-		uint8_t curCount = 0;
-		int dx1 = dirs[i * 2][0], dy1 = dirs[i * 2][1];
-		int dx2 = dirs[i * 2 + 1][0], dy2 = dirs[i * 2 + 1][1];
-		int x1 = lastX + dx1, y1 = lastY + dy1;
-		int x2 = lastX + dx2, y2 = lastY + dy2;
-
-		if (isOnBoard(x1, y1) && board[x1][y1] != opponentColor && isOnBoard(x2, y2) && board[x2][y2] != opponentColor)
-			curCount = 1;
-		else continue;
-
-		int distance = 0;
-		while (isOnBoard(x1 + dx1, y1 + dy1) && board[x1 + dx1][y1 + dy1] != opponentColor && distance++ < 3) {
-			if (board[x1][y1] == turn) curCount++;
-			x1 += dx1;
-			y1 += dy1;
-		}
-
-		distance = 0;
-		while (isOnBoard(x2 + dx2, y2 + dy2) && board[x2 + dx2][y2 + dy2] != opponentColor && distance++ < 3) {
-			if (board[x2][y2] == turn) curCount++;
-			x2 += dx2;
-			y2 += dy2;
-		}
-
-		if (curCount >= 3 && ++threeCount >= 2) return true;
-	}
-	return false;
+ return Rules::checkDoubleFreeThree(board, player, x, y);
 }
 
 Position Gomoku::_gomokuSolver(){
@@ -154,7 +67,7 @@ Position Gomoku::_gomokuSolver(){
 	double duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
 
 	std::cout << YELLOW << "Execution Time: " << duration / 1e3 << " ms\n" << RESET;
-	std::cout << "Solver: max searched depth " << _solver.getLastDepth()
+	std::cout << "Solver: completed depth " << _solver.getLastDepth()
 		<< ", traversed nodes " << _solver.getLastNodes()
 		<< ", state score " << _solver.getLastScore() << std::endl;
 
