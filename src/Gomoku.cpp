@@ -2,7 +2,7 @@
 # include <cmath>
 # include "Solver.hpp"
 
-Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1), _winner(0), _ai(false), _sugg(false), _pendingWinningPlayer(-1), _suggPos(Position({-1, -1})), _captureStone({0, 0}), _winnerRecord({0, 0})
+Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1), _winner(0), _ai(false), _sugg(false), _suggPos(Position({-1, -1})), _captureStone({0, 0}), _winnerRecord({0, 0})
 {
 	_solver = Solver();
 }
@@ -38,58 +38,44 @@ void Gomoku::useAI(bool ai){
 	_ai = ai;
 }
 
-int Gomoku::checkWinning(const std::vector<std::vector<uint8_t>>& board, int player, unsigned int lastX, unsigned int lastY, const std::array<int, 2>& captureStone)
+int Gomoku::checkWinning(const std::vector<std::vector<uint8_t>>& board, int player, const std::array<int, 2>& captureStone)
 {
 	if (captureStone[0] >= Solver::CAPTURE_TO_WIN) return 1;
 	if (captureStone[1] >= Solver::CAPTURE_TO_WIN) return 2;
 
-	if (!_pendingWinningLine.empty() && board[_pendingWinningLine[0].x][_pendingWinningLine[0].y] == player)
-	{
-		bool lineExists = true;
-
-		for (const Position& pos : _pendingWinningLine)
-		{
-			if (board[pos.x][pos.y] != _pendingWinningPlayer)
-			{
-				lineExists = false;
-				break;
-			}
-		}
-		std::cout << "checking pending" << std::endl;
-		if (lineExists) return _board[_pendingWinningLine[0].x][_pendingWinningLine[0].y];
-		_pendingWinningLine.clear();
-	}
-
+	int opponent = 3 ^ player;
 	static const int dirs[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
-	for (const auto& dir : dirs)
+	for (int x = 0; x < static_cast<int>(SIZE); ++x)
 	{
-		for (int start = -4; start <= 0; ++start)
+		for (int y = 0; y < static_cast<int>(SIZE); ++y)
 		{
-			std::vector<Position> line;
-			bool win = true;
+			if (board[x][y] != opponent) continue;
 
-			for (int i = 0; i < 5; ++i)
+			for (const auto& dir : dirs)
 			{
-				int x = static_cast<int>(lastX) + (start + i) * dir[0];
-				int y = static_cast<int>(lastY) + (start + i) * dir[1];
+				int endX = x + 4 * dir[0];
+				int endY = y + 4 * dir[1];
 
-				if (!isOnBoard(x, y) || board[x][y] != player)
+				if (!isOnBoard(endX, endY)) continue;
+
+				bool win = true;
+
+				for (int i = 1; i < 5; ++i)
 				{
-					win = false;
-					break;
-				}
-				line.push_back(Position{x, y});
-			}
+					int nx = x + i * dir[0];
+					int ny = y + i * dir[1];
 
-			if (win)
-			{
-				_pendingWinningLine = line;
-				_pendingWinningPlayer = player;
-				return 0;
+					if (board[nx][ny] != opponent)
+					{
+						win = false;
+						break;
+					}
+				}
+
+				if (win) return opponent;
 			}
 		}
 	}
-
 	return 0;
 }
 
@@ -190,7 +176,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	_board[x][y] = _turn;
 	capture(_board, x, y, _turn, _captureStone);
 
-	_winner = checkWinning(_board, _turn, x, y, _captureStone);
+	_winner = checkWinning(_board, _turn, _captureStone);
 	if (_winner != 0) {
 		_moveHistory.push_back(History{x, y, _turn});
 		return _board;
@@ -212,7 +198,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 		_moveHistory.push_back(History{x, y, _turn});
 		_board[x][y] = _turn;
 		capture(_board, x, y, _turn, _captureStone);
-		_winner = checkWinning(_board, _turn, x, y, _captureStone);
+		_winner = checkWinning(_board, _turn, _captureStone);
 		_turn = 1;
 	} else if (_sugg){
 		_suggPos = _gomokuSolver();
