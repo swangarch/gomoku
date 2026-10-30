@@ -1,42 +1,265 @@
 #include "Solver.hpp"
-#include "Gomoku.hpp"
 
-bool Solver::_onBoard(int x, int y)
-{
-	return Gomoku::isOnBoard(x, y);
+namespace {
+	constexpr int directions[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+	constexpr int power3[8] = {1, 3, 9, 27, 81, 243, 729, 2187};
+
+	uint64_t mix(uint64_t x)
+	{
+		x += 0x9e3779b97f4a7c15ULL;
+		x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+		x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+		return x ^ (x >> 31);
+	}
+
+	struct Pattern {
+		int score = 0;
+		int fours = 0;
+		bool three = false;
+		bool five = false;
+	};
+
+	const std::array<Pattern, 6561>& patterns()
+	{
+		static const auto table = [] {
+			std::array<Pattern, 6561> result{};
+			for (int code = 0; code < 6561; ++code) {
+				int cells[9]{};
+				cells[4] = 1;
+				int value = code;
+				for (int k = 0; k < 9; ++k) {
+					if (k == 4) continue;
+					cells[k] = value % 3;
+					value /= 3;
+				}
+				auto& p = result[code];
+				unsigned int winningPoints = 0;
+				for (int start = 0; start <= 4; ++start) {
+					int stones = 0, empty = 0, hole = -1;
+					for (int k = start; k < start + 5; ++k) {
+						stones += cells[k] == 1;
+						if (cells[k] == 0) { ++empty; hole = k; }
+					}
+					if (stones == 5) p.five = true;
+					if (stones == 4 && empty == 1) winningPoints |= 1u << hole;
+					if (stones == 2 && empty == 3) p.score += 12;
+					if (stones == 3 && empty == 2) p.score += 150;
+				}
+				for (int start = 1; start <= 4; ++start) {
+					if (cells[start - 1] || cells[start + 4]) continue;
+					int stones = 0, empty = 0;
+					for (int k = start; k < start + 4; ++k) {
+						stones += cells[k] == 1;
+						empty += cells[k] == 0;
+					}
+					if (stones == 3 && empty == 1) p.three = true;
+				}
+				while (winningPoints) {
+					winningPoints &= winningPoints - 1;
+					++p.fours;
+				}
+				p.score += p.five ? 1000000 : p.fours >= 2 ? 120000 :
+					p.fours ? 18000 : p.three ? 4000 : 0;
+			}
+			return result;
+		}();
+		return table;
+	}
 }
 
-void Solver::_load(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone)
+Solver::Solver() : _table(TABLE_SIZE)
 {
-	_board = board;
-	_captures = captureStone;
-	_rootPlayer = turn == 2 ? 2 : 1;
+	(void)patterns();
+	for (int d = 0; d < 4; ++d) {
+		for (int x = 0; x < Rules::SIZE; ++x) {
+			for (int y = 0; y < Rules::SIZE; ++y) {
+				if (Rules::isOnBoard(x - directions[d][0], y - directions[d][1])) continue;
+				const int id = static_cast<int>(_lines.size());
+				Line line;
+				for (int nx = x, ny = y; Rules::isOnBoard(nx, ny);
+						nx += directions[d][0], ny += directions[d][1]) {
+					const int index = nx * SIZE + ny;
+					line.cells.push_back(index);
+					_cellLines[index][d] = id;
+				}
+				_lines.push_back(std::move(line));
+			}
+		}
+	}
+	_undo.reserve(MAX_PLY);
+}
+
+void Solver::setTimeLimit(int milliseconds) { _timeLimitMs = std::max(1, milliseconds); }
+void Solver::setNodeLimit(uint64_t nodes) { _nodeLimit = nodes; }
+
+void Solver::_load(const Rules::Board& board, int turn, const std::array<int, 2>& captures)
+{
+	_board.assign(SIZE, std::vector<uint8_t>(SIZE));
+	_rootPlayer = turn;
+	_captures = captures;
+	_boardHash = 0;
+	_stoneCount = 0;
+	_neighbors.fill(0);
 	_undo.clear();
+	for (auto& dirty : _featureDirty) dirty.fill(true);
+	for (int x = 0; x < Rules::SIZE; ++x)
+		for (int y = 0; y < Rules::SIZE; ++y)
+			if (board[x][y]) _setCell(x * SIZE + y, board[x][y]);
+	_positionScore = {0, 0};
+	_fives = {0, 0};
+	for (auto& line : _lines) { line.scores = {0, 0}; line.fives = {0, 0}; }
+	for (int line = 0; line < static_cast<int>(_lines.size()); ++line) _scoreLine(line);
 }
 
-bool Solver::_play(const int x, const int y, int player)
+void Solver::_setCell(int index, int value)
 {
-	_board[x][y] = static_cast<uint8_t>(player);
-	if (Gomoku::checkDoubleFreeThree(_board, player, x, y)) {
-		_board[x][y] = 0;
-		return false;
+	const int x = index / SIZE, y = index % SIZE;
+	const int previous = _board[x][y];
+	if (previous) _boardHash ^= mix(index * 3 + previous);
+	if (value) _boardHash ^= mix(index * 3 + value);
+	_board[x][y] = static_cast<uint8_t>(value);
+	const int delta = (value != EMPTY) - (previous != EMPTY);
+	_stoneCount += delta;
+	for (int dx = -2; dx <= 2; ++dx)
+		for (int dy = -2; dy <= 2; ++dy)
+			if (Rules::isOnBoard(x + dx, y + dy))
+				_neighbors[(x + dx) * SIZE + y + dy] += delta;
+	for (const auto& d : directions) {
+		for (int step = -4; step <= 4; ++step) {
+			int nx = x + step * d[0], ny = y + step * d[1];
+			if (Rules::isOnBoard(nx, ny)) {
+				_featureDirty[0][nx * SIZE + ny] = true;
+				_featureDirty[1][nx * SIZE + ny] = true;
+			}
+		}
 	}
+}
 
+void Solver::_scoreLine(int id)
+{
+	auto& line = _lines[id];
+	const int length = static_cast<int>(line.cells.size());
+	for (int player : {BLACK, WHITE}) {
+		const int color = player - 1;
+		_positionScore[color] -= line.scores[color];
+		_fives[color] -= line.fives[color];
+		int score = 0, fives = 0;
+		const auto cell = [&](int k) -> int {
+			if (k < 0 || k >= length) return 3 ^ player;
+			const int index = line.cells[k];
+			return _board[index / SIZE][index % SIZE];
+		};
+		for (int start = 0; start < length;) {
+			if (cell(start) != player) { ++start; continue; }
+			int end = start + 1;
+			while (end < length && cell(end) == player) ++end;
+			const int count = end - start;
+			const int open = (cell(start - 1) == EMPTY) + (cell(end) == EMPTY);
+			if (count >= 5) { score += 800000; ++fives; }
+			else if (count == 4) score += open == 2 ? 70000 : open ? 12000 : 0;
+			else if (count == 3) score += open == 2 ? 3000 : open ? 250 : 0;
+			else if (count == 2) score += open == 2 ? 180 : open ? 20 : 0;
+			start = end;
+		}
+		for (int start = 0; start + 5 <= length; ++start) {
+			int stones = 0, empty = 0, hole = -1;
+			for (int k = start; k < start + 5; ++k) {
+				stones += cell(k) == player;
+				if (cell(k) == EMPTY) { ++empty; hole = k; }
+			}
+			if (stones == 4 && empty == 1 && hole > start && hole < start + 4) score += 12000;
+			else if (stones == 3 && empty == 2) score += 80;
+			else if (stones == 2 && empty == 3) score += 8;
+		}
+		for (int k = 0; k + 4 <= length; ++k) {
+			if (cell(k + 1) == player && cell(k + 2) == player &&
+					((cell(k) == (3 ^ player) && cell(k + 3) == EMPTY) ||
+					 (cell(k) == EMPTY && cell(k + 3) == (3 ^ player)))) score -= 400;
+		}
+		line.scores[color] = score;
+		line.fives[color] = fives;
+		_positionScore[color] += score;
+		_fives[color] += fives;
+	}
+}
+
+void Solver::_refreshLines(const Undo& undo)
+{
+	std::array<bool, 112> dirty{};
+	for (int d = 0; d < 4; ++d) dirty[_cellLines[undo.index][d]] = true;
+	for (int k = 0; k < undo.count; ++k)
+		for (int d = 0; d < 4; ++d) dirty[_cellLines[undo.captured[k]][d]] = true;
+	for (int id = 0; id < static_cast<int>(_lines.size()); ++id)
+		if (dirty[id]) _scoreLine(id);
+}
+
+Solver::Features Solver::_features(int index, int player) const
+{
+	auto& cached = _featureCache[player - 1][index];
+	auto& dirty = _featureDirty[player - 1][index];
+	if (!dirty) return cached;
+	Features f;
+	const int x = index / SIZE, y = index % SIZE;
+	if (_board[x][y] != EMPTY) { dirty = false; cached = f; return f; }
+	const auto& table = patterns();
+	for (const auto& d : directions) {
+		int code = 0, digit = 0;
+		for (int step = -4; step <= 4; ++step) {
+			if (step == 0) continue;
+			const int nx = x + step * d[0], ny = y + step * d[1];
+			int cell = 2;
+			if (Rules::isOnBoard(nx, ny))
+				cell = _board[nx][ny] == EMPTY ? 0 : _board[nx][ny] == player ? 1 : 2;
+			code += cell * power3[digit++];
+		}
+		const auto& p = table[code];
+		f.score += p.score;
+		f.fours += p.fours;
+		f.threes += p.three;
+		f.five |= p.five;
+		for (int sign : {-1, 1}) {
+			int nx = x + 3 * sign * d[0], ny = y + 3 * sign * d[1];
+			if (Rules::isOnBoard(nx, ny) &&
+					_board[x + sign * d[0]][y + sign * d[1]] == (3 ^ player) &&
+					_board[x + 2 * sign * d[0]][y + 2 * sign * d[1]] == (3 ^ player)) {
+				if (_board[nx][ny] == player) f.captured += 2;
+				if (_board[nx][ny] == EMPTY) f.captureSetup = true;
+			}
+		}
+	}
+	f.legal = f.threes < 2;
+	if (f.fours >= 2) f.score += 120000;
+	if (f.fours && f.threes) f.score += 30000;
+	cached = f;
+	dirty = false;
+	return f;
+}
+
+bool Solver::_play(int index, int player)
+{
+	if (index < 0 || index >= static_cast<int>(CELLS) || !_features(index, player).legal) return false;
 	Undo undo;
-	undo.x = x;
-	undo.y = y;
+	undo.index = index;
+	undo.player = player;
 	undo.capturesBefore = _captures;
-	undo.captured = false;
-
-	std::array<int, 2> firstCaptured;
-	if (Gomoku::capture(_board, x, y, player, _captures, &firstCaptured)) {
-		undo.capturex1 = firstCaptured[0];
-		undo.capturey1 = firstCaptured[1];
-		undo.capturex2 = firstCaptured[0] + firstCaptured[0] - x;
-		undo.capturey2 = firstCaptured[1] + firstCaptured[1] - y;
-		undo.captured = true;
+	const int x = index / SIZE, y = index % SIZE;
+	_setCell(index, player);
+	for (const auto& d : directions) {
+		for (int sign : {-1, 1}) {
+			int nx = x + 3 * sign * d[0], ny = y + 3 * sign * d[1];
+			if (!Rules::isOnBoard(nx, ny) || _board[nx][ny] != player) continue;
+			int first = (x + sign * d[0]) * SIZE + y + sign * d[1];
+			int second = (x + 2 * sign * d[0]) * SIZE + y + 2 * sign * d[1];
+			if (_board[first / SIZE][first % SIZE] != (3 ^ player) ||
+					_board[second / SIZE][second % SIZE] != (3 ^ player)) continue;
+			undo.captured[undo.count++] = first;
+			undo.captured[undo.count++] = second;
+			_setCell(first, EMPTY);
+			_setCell(second, EMPTY);
+		}
 	}
-
+	_captures[player - 1] += undo.count;
+	_refreshLines(undo);
 	_undo.push_back(undo);
 	return true;
 }
@@ -45,438 +268,294 @@ void Solver::_unplay()
 {
 	const Undo undo = _undo.back();
 	_undo.pop_back();
-
-	const int player = _board[undo.x][undo.y];
-	_board[undo.x][undo.y] = 0;
-	if (undo.captured)
-	{
-		_board[undo.capturex1][undo.capturey1] = static_cast<uint8_t>(3 ^ player);
-		_board[undo.capturex2][undo.capturey2] = static_cast<uint8_t>(3 ^ player);
-	}
+	_setCell(undo.index, EMPTY);
+	for (int k = 0; k < undo.count; ++k) _setCell(undo.captured[k], 3 ^ undo.player);
 	_captures = undo.capturesBefore;
+	_refreshLines(undo);
 }
 
-int Solver::_scorePosition(int x, int y, int player) const
+int Solver::_winner(int lastPlayer) const
 {
-	const int opponent = 3 ^ player;
-
-	static const int dirs[8][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}, {-1, -1}, {1, 1}, {-1, 1}, {1, -1}};
-	int maxScore = STONE;
-	for (const auto& d : dirs)
-	{
-		int curScore = 0, stoneCount = 1, emptyCount = 0;
-		int dx = d[0], dy = d[1];
-		bool longLine = false;
-		for (int step = 1; step <= 5; ++step) {
-			const int nx = x + dx * step;
-			const int ny = y + dy * step;
-
-			if (!_onBoard(nx, ny) || _board[nx][ny] == opponent)
-				break;
-
-			const uint8_t cell = _board[nx][ny];
-
-			if (cell == player)
-			{
-				++stoneCount;
-			}
-			else if (cell == 0)
-			{
-				++emptyCount;
-			}
-			if (step >= 4) longLine = true;
-		}
-
-		if (!longLine) curScore = STONE;
-		else if (stoneCount >= 5) curScore = FIVE;
-		else if (stoneCount == 4) curScore = emptyCount ? OPEN_FOUR : FOUR;
-		else if (stoneCount == 3) curScore = emptyCount >= 2 ? OPEN_THREE : THREE;
-		else if (stoneCount == 2) curScore = emptyCount >= 3 ? OPEN_TWO : TWO;
-
-		maxScore = std::max(maxScore, curScore);
-	}
-	return maxScore;
+	if (_captures[0] >= CAPTURE_TO_WIN) return BLACK;
+	if (_captures[1] >= CAPTURE_TO_WIN) return WHITE;
+	if (!_fives[0] && !_fives[1]) return EMPTY;
+	return Rules::checkWinning(_board, lastPlayer, _captures);
 }
 
-int Solver::_captureScore(int player) const
+bool Solver::_wins(int index, int player, const Features& f)
 {
-	int score = _captures[player - 1] * CAPTURE_PROGRESS;
-	const int opponent = 3 ^ player;
+	if (!f.legal || (!f.five && _captures[player - 1] + f.captured < CAPTURE_TO_WIN)) return false;
+	if (!_play(index, player)) return false;
+	const bool result = _winner(player) == player;
+	_unplay();
+	return result;
+}
 
-	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
-		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] != player)
-				continue;
-
-			static const int dx[4] = {1, 0, 1, 1};
-			static const int dy[4] = {0, 1, 1, -1};
-			for (int d = 0; d < 4; ++d) {
-				for (int sign : {-1, 1}) {
-					int x1 = x + dx[d] * sign;
-					int y1 = y + dy[d] * sign;
-					int x2 = x + 2 * dx[d] * sign;
-					int y2 = y + 2 * dy[d] * sign;
-					int x3 = x + 3 * dx[d] * sign;
-					int y3 = y + 3 * dy[d] * sign;
-
-					if (!_onBoard(x1, y1) || !_onBoard(x2, y2) || !_onBoard(x3, y3))
-						continue;
-					if (_board[x1][y1] == opponent && _board[x2][y2] == opponent && _board[x3][y3] == 0)
-						score -= CAPTURE_PROGRESS;
-				}
-			}
-		}
+bool Solver::_hasImmediateWin(int player)
+{
+	for (int i = 0; i < static_cast<int>(CELLS); ++i) {
+		if ((i & 31) == 0 && _timeUp()) return false;
+		if (_board[i / SIZE][i % SIZE] || !_neighbors[i]) continue;
+		if (_wins(i, player, _features(i, player))) return true;
 	}
-	return score;
+	return false;
+}
+
+int Solver::_staticEval(int player) const
+{
+	int score = _positionScore[player - 1] - _positionScore[(3 ^ player) - 1];
+	const auto progress = [](int captured) { return 150 * captured * captured + 200 * captured; };
+	score += progress(_captures[player - 1]) - progress(_captures[(3 ^ player) - 1]);
+	return std::clamp(score, -WIN / 4, WIN / 4);
 }
 
 int Solver::_evaluate() const
 {
-	int mine = -INF, theirs = -INF;
-	for (int x = 0; x < static_cast<int>(SIZE); x++)
-	{
-		for (int y = 0; y < static_cast<int>(SIZE); y++)
-		{
-			if (_board[x][y] != 0 && _board[x][y] != _rootPlayer) return 0;
-			mine = std::max(mine, _scorePosition(x, y, _rootPlayer));
-			theirs = std::max(theirs, _scorePosition(x, y, 3 ^ _rootPlayer));
-
-		}
-	}
-
-	mine += _captureScore(_rootPlayer);
-	theirs += _captureScore(3 - _rootPlayer);
-	std::cout << mine << "   " << theirs << std::endl;
-	return mine - theirs;
+	if (_captures[_rootPlayer - 1] >= CAPTURE_TO_WIN) return WIN;
+	if (_captures[(3 ^ _rootPlayer) - 1] >= CAPTURE_TO_WIN) return -WIN;
+	return _staticEval(_rootPlayer);
 }
 
 uint64_t Solver::_hash(int player) const
 {
-	uint64_t hash = 1469598103934665603ULL;
-	for (const auto& row : _board) {
-		for (uint8_t cell : row) {
-			hash ^= cell;
-			hash *= 1099511628211ULL;
-		}
-	}
-	hash ^= static_cast<uint64_t>(_captures[0] + 31 * _captures[1] + 961 * player);
-	hash *= 1099511628211ULL;
-	return hash;
+	return _boardHash ^ mix(0x10000ULL + player) ^
+		mix(0x20000ULL + _captures[0]) ^ mix(0x30000ULL + _captures[1]);
 }
 
-int Solver::_winningMove(int player)
+Solver::MoveList Solver::_generateMoves(int player, int ply)
 {
-	bool hasStone = false;
-	bool candidate[CELLS]{};
-	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
-		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] == 0)
-				continue;
-			hasStone = true;
-			for (int dx = -2; dx <= 2; ++dx) {
-				for (int dy = -2; dy <= 2; ++dy) {
-					const int nx = x + dx;
-					const int ny = y + dy;
-					if (_onBoard(nx, ny) && _board[nx][ny] == 0)
-						candidate[nx * SIZE + ny] = true;
-				}
-			}
-		}
+	MoveList result;
+	if (_stoneCount == 0) { result.moves.push_back({static_cast<int>(CELLS / 2), 0, false}); return result; }
+	const int opponent = 3 ^ player;
+	std::vector<Move> wins;
+	std::vector<int> opponentWins;
+	bool threatened = _fives[opponent - 1] != 0;
+	for (int index = 0; index < static_cast<int>(CELLS); ++index) {
+		if ((index & 15) == 0 && _timeUp()) return result;
+		if (_board[index / SIZE][index % SIZE] || !_neighbors[index]) continue;
+		const Features attack = _features(index, player);
+		const Features defense = _features(index, opponent);
+		if (_wins(index, opponent, defense)) { threatened = true; opponentWins.push_back(index); }
+		if (!attack.legal) continue;
+		if (_wins(index, player, attack)) wins.push_back({index, WIN, true});
+		const bool forcing = attack.fours || attack.five ||
+			(attack.captured && _captures[player - 1] + attack.captured >= 8);
+		int score = 2 * attack.score + (defense.legal ? defense.score : 0);
+		score += attack.captured * (2000 + 1000 * _captures[player - 1]);
+		if (defense.legal) score += defense.captured * (1000 + 800 * _captures[opponent - 1]);
+		score += std::min(15000, _history[player - 1][index]);
+		if (ply < MAX_PLY && (_killers[ply][0] == index || _killers[ply][1] == index)) score += 16000;
+		score -= std::abs(index / static_cast<int>(SIZE) - 9) + std::abs(index % static_cast<int>(SIZE) - 9);
+		if (forcing) score += 1000000;
+		else if (attack.captured) score += 500000;
+		result.moves.push_back({index, score, forcing, attack.captured != 0});
 	}
-
-	if (!hasStone) return static_cast<int>(SIZE / 2) * SIZE + static_cast<int>(SIZE / 2);
-
-	for (unsigned int x = 0; x < SIZE; x++)
-	{
-		for (unsigned int y = 0; y < SIZE; y++)
-		{
-			if (!candidate[x * SIZE + y]) continue;
-			if (!_play(x, y, player)) continue;
-			const bool win = Gomoku::checkWinning(_board, player, x, y, _captures) != 0;
+	if (!wins.empty()) {
+		result.moves = std::move(wins);
+		result.won = true;
+		return result;
+	}
+	if (threatened) {
+		result.forced = true;
+		std::vector<Move> defenses;
+		for (auto move : result.moves) {
+			if (_timeUp()) return result;
+			const auto f = _features(move.index, player);
+			if (!f.captured && (_fives[opponent - 1] ||
+						(!f.captureSetup && (opponentWins.size() != 1 || opponentWins[0] != move.index)))) continue;
+			if (!_play(move.index, player)) continue;
+			const int winner = _winner(player);
+			const bool safe = winner == player || (winner == EMPTY && !_hasImmediateWin(opponent));
 			_unplay();
-			if (win) return x * SIZE + y;
+			if (_aborted) return result;
+			if (safe) defenses.push_back(move);
 		}
+		result.moves = std::move(defenses);
+		result.lost = result.moves.empty();
 	}
-	return -1;
-}
-
-int Solver::_moveScore(int x, int y, int player)
-{
-	if (!_play(x, y, player)) return -INF;
-
-	int score = 0;
-	if (Gomoku::checkWinning(_board, player, x, y, _captures))
-		score += WIN / 2;
-
-	score += _scorePosition(x, y, player);
-	score -= _scorePosition(x, y, 3 ^ player) * 6 / 5;
-
-	score += (_captures[player - 1] * CAPTURE_PROGRESS);
-	const int center = static_cast<int>(SIZE / 2);
-	score -= std::abs(x - center) + std::abs(y - center);
-	_unplay();
-	return score;
-}
-
-std::vector<Solver::Move> Solver::_generateMoves(int player, unsigned int depth)
-{
-	std::vector<Move> moves;
-	moves.reserve(CELLS);
-
-	bool hasStone = false;
-	for (const auto& row : _board)
-	{
-		for (uint8_t cell : row)
-		{
-			if (cell)
-			{
-				hasStone = true;
-				break;
-			}
-		}
-		if (hasStone) break;
-	}
-
-	if (!hasStone)
-		return {{SIZE / 2, SIZE / 2, 0}};
-
-	bool near[CELLS]{};
-	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
-		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (_board[x][y] == 0)
-				continue;
-			for (int dx = -2; dx <= 2; ++dx) {
-				for (int dy = -2; dy <= 2; ++dy) {
-					const int nx = x + dx;
-					const int ny = y + dy;
-					if (_onBoard(nx, ny) && _board[nx][ny] == 0)
-						near[nx * SIZE + ny] = true;
-				}
-			}
-		}
-	}
-
-	for (int x = 0; x < static_cast<int>(SIZE); ++x) {
-		for (int y = 0; y < static_cast<int>(SIZE); ++y) {
-			if (!near[x * SIZE + y]) continue;
-			moves.push_back({x, y, _moveScore(x, y, player)});
-		}
-	}
-
-	std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) { return a.score > b.score; });
-
-	if (depth > 1 && moves.size() > MAX_MOVES)
-		moves.resize(MAX_MOVES);
-	return moves;
+	std::sort(result.moves.begin(), result.moves.end(), [](const Move& a, const Move& b) {
+			return a.score != b.score ? a.score > b.score : a.index < b.index;
+			});
+	return result;
 }
 
 bool Solver::_timeUp()
 {
 	if (_aborted) return true;
-	if ((_nodes & 1023ULL) != 0) return false;
-
-	const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-			std::chrono::steady_clock::now() - _start).count();
-	if (elapsed >= TIME_LIMIT_MS) _aborted = true;
+	if (_nodeLimit && _nodes >= _nodeLimit) _aborted = true;
+	if (std::chrono::steady_clock::now() - _start >= std::chrono::milliseconds(_timeLimitMs)) _aborted = true;
 	return _aborted;
 }
 
-int Solver::_minmax(unsigned int depth, int alpha, int beta, int player)
+int Solver::_search(int depth, int ply, int alpha, int beta, int player, int qleft)
 {
 	++_nodes;
 	if (_timeUp()) return 0;
-
-	const int opponent = 3 - player;
-	const uint64_t key = _hash(player);
+	const int winner = _winner(3 ^ player);
+	if (winner) return winner == player ? WIN - ply : -WIN + ply;
+	if (ply >= MAX_PLY - 1) return _staticEval(player);
+	const bool quiescence = depth <= 0;
+	if (quiescence && qleft <= 0) return _staticEval(player);
 	const int originalAlpha = alpha;
-	const int originalBeta = beta;
+	const uint64_t key = _hash(player);
+	auto& entry = _table[key & (TABLE_SIZE - 1)];
 	int tableMove = -1;
-	auto cached = _table.find(key);
-	if (cached != _table.end()) {
-		tableMove = cached->second.move;
-		if (cached->second.depth >= depth) {
-			if (cached->second.bound == 0) return cached->second.score;
-			if (cached->second.bound == 1) alpha = std::max(alpha, cached->second.score);
-			else beta = std::min(beta, cached->second.score);
-			if (alpha >= beta) return cached->second.score;
+	if (!quiescence && entry.key == key && entry.depth >= 0) {
+		tableMove = entry.move;
+		if (entry.depth >= depth) {
+			int score = entry.score;
+			if (score >= MATE_THRESHOLD) score -= ply;
+			if (score <= -MATE_THRESHOLD) score += ply;
+			if (entry.bound == EXACT || (entry.bound == LOWER && score >= beta) ||
+					(entry.bound == UPPER && score <= alpha)) {
+				if (ply == 0) _iterationMove = tableMove;
+				return score;
+			}
 		}
 	}
-	const int immediateWin = _winningMove(player);
-	if (immediateWin >= 0) {
-		_pv[_undo.size()] = immediateWin;
-		return player == _rootPlayer ? WIN - static_cast<int>(depth) : -WIN + static_cast<int>(depth);
+	MoveList list = _generateMoves(player, ply);
+	if (_aborted) return 0;
+	if (list.won) {
+		if (ply == 0) _iterationMove = list.moves.front().index;
+		return WIN - ply - 1;
 	}
-	std::cout << depth << std::endl;
-	if (depth == 0) return _evaluate();
-
-	std::vector<Move> moves = _generateMoves(player, depth);
-
-	if (moves.empty()) return _evaluate();
-
-	const bool maximizing = player == _rootPlayer;
-	int best = maximizing ? -INF : INF;
-	int bestX = -1, bestY = -1;
-
+	if (list.lost) return -WIN + ply + 2;
+	if (list.moves.empty()) return 0;
 	if (tableMove >= 0) {
-		auto it = std::find_if(moves.begin(), moves.end(),
-				[tableMove](const Move& move) { return move.x == static_cast<int>(tableMove / SIZE) && move.y == static_cast<int>(tableMove % SIZE); });
-		if (it != moves.end()) std::rotate(moves.begin(), it, it + 1);
+		auto it = std::find_if(list.moves.begin(), list.moves.end(),
+				[tableMove](const Move& m) { return m.index == tableMove; });
+		if (it != list.moves.end()) std::rotate(list.moves.begin(), it, it + 1);
 	}
-
-	const int opponentWin = _winningMove(opponent);
-	if (opponentWin >= 0) {
-		auto it = std::find_if(moves.begin(), moves.end(),
-				[opponentWin](const Move& move) { return move.x == static_cast<int>(opponentWin / SIZE) && move.y == static_cast<int>(opponentWin % SIZE); });
-		if (it == moves.end())
-			moves.insert(moves.begin(), {static_cast<int>(opponentWin / SIZE), static_cast<int>(opponentWin % SIZE), WIN});
-		else {
-			const Move forced = *it;
-			moves.clear();
-			moves.push_back(forced);
-		}
+	int best = -INF;
+	int bestMove = -1;
+	if (quiescence && !list.forced) {
+		best = _staticEval(player);
+		if (best >= beta) return best;
+		alpha = std::max(alpha, best);
 	}
-
-	for (const Move& move : moves) {
-		if (!_play(move.x, move.y, player)) continue;
-
-		const int value = _minmax(depth - 1, alpha, beta, opponent);
-		_unplay();
-
-		if (_aborted) return 0;
-
-		if (maximizing) {
-			if (value > best) {
-				best = value;
-				bestX = move.x;
-				bestY = move.y;
-			}
-			alpha = std::max(alpha, best);
+	int searched = 0;
+	const int width = ply == 0 ? 36 : depth >= 3 ? 20 : 28;
+	for (const auto& move : list.moves) {
+		if (quiescence && !list.forced && !move.forcing) continue;
+		if (!quiescence && !list.forced && searched >= width && !move.forcing && !move.capture) continue;
+		if (!_play(move.index, player)) continue;
+		const int nextDepth = depth - 1;
+		int score;
+		if (searched == 0) {
+			score = -_search(nextDepth, ply + 1, -beta, -alpha, 3 ^ player, qleft - quiescence);
 		} else {
-			if (value < best) {
-				best = value;
-				bestX = move.x;
-				bestY = move.y;
-			}
-			beta = std::min(beta, best);
+			const int reduction = !quiescence && !list.forced && !move.forcing && !move.capture &&
+				depth >= 3 && searched >= 5 ? 1 : 0;
+			score = -_search(nextDepth - reduction, ply + 1, -alpha - 1, -alpha,
+					3 ^ player, qleft - quiescence);
+			if (!_aborted && reduction && score > alpha)
+				score = -_search(nextDepth, ply + 1, -alpha - 1, -alpha, 3 ^ player, qleft);
+			if (!_aborted && score > alpha && score < beta)
+				score = -_search(nextDepth, ply + 1, -beta, -alpha, 3 ^ player, qleft - quiescence);
 		}
-
-		if (alpha >= beta) break;
+		_unplay();
+		if (_aborted) return 0;
+		++searched;
+		if (score > best) { best = score; bestMove = move.index; }
+		if (score > alpha) alpha = score;
+		if (ply == 0 && bestMove >= 0) _iterationMove = bestMove;
+		if (alpha >= beta) {
+			if (!quiescence && !move.forcing && !move.capture) {
+				auto& history = _history[player - 1][move.index];
+				history = std::min(30000, history + depth * depth * 32);
+				if (_killers[ply][0] != move.index) {
+					_killers[ply][1] = _killers[ply][0];
+					_killers[ply][0] = move.index;
+				}
+			}
+			break;
+		}
 	}
-
-	if (bestX >= 0)
-		_pv[_undo.size()] = bestX * SIZE + bestY;
-	if (!_aborted) {
-		TableEntry entry{best, static_cast<int>(bestX * SIZE + bestY), depth, 0};
-		if (best <= originalAlpha)
-			entry.bound = 2;
-		else if (best >= originalBeta)
-			entry.bound = 1;
-		if (_table.size() > 250000)
-			_table.clear();
-		_table[key] = entry;
+	if (!quiescence && bestMove >= 0) {
+		int saved = best;
+		if (saved >= MATE_THRESHOLD) saved += ply;
+		if (saved <= -MATE_THRESHOLD) saved -= ply;
+		auto& target = _table[key & (TABLE_SIZE - 1)];
+		if (target.key == key || target.depth <= depth) {
+			target = {key, saved, static_cast<int16_t>(bestMove), static_cast<int8_t>(depth),
+				best <= originalAlpha ? UPPER : best >= beta ? LOWER : EXACT};
+		}
 	}
 	return best;
 }
 
-void Solver::_buildPV()
+void Solver::_buildPV(int player, unsigned int depth)
 {
 	_lastPV.clear();
-	for (unsigned int i = 0; i <= MAX_DEPTH && _pv[i] >= 0; ++i) {
-		if (i != 0)
-			_lastPV += ' ';
-		_lastPV += std::to_string(_pv[i] / SIZE);
-		_lastPV += ',';
-		_lastPV += std::to_string(_pv[i] % SIZE);
+	int made = 0;
+	int index = _iterationMove;
+	for (unsigned int ply = 0; ply < depth && index >= 0; ++ply) {
+		if (!_play(index, player)) break;
+		++made;
+		if (!_lastPV.empty()) _lastPV += ' ';
+		_lastPV += std::to_string(index / SIZE) + ',' + std::to_string(index % SIZE);
+		if (_winner(player)) break;
+		player = 3 ^ player;
+		const uint64_t key = _hash(player);
+		const auto& entry = _table[key & (TABLE_SIZE - 1)];
+		index = entry.key == key ? entry.move : -1;
 	}
+	while (made-- > 0) _unplay();
 }
 
-Position Solver::solve(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone)
+Position Solver::solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures)
 {
-	_load(board, turn, captureStone);
-	_table.clear();
-	_nodes = 0;
+	_start = std::chrono::steady_clock::now();
 	_aborted = false;
+	_nodes = 0;
 	_lastDepth = 0;
 	_lastNodes = 0;
 	_lastScore = 0;
 	_lastPV.clear();
-	std::fill(std::begin(_pv), std::end(_pv), -1);
-	_start = std::chrono::steady_clock::now();
-
-	bool hasStone = false;
-	for (const auto& row : _board)
-	{
-		for (uint8_t cell : row)
-		{
-			if (cell)
-			{
-				hasStone = true;
-				break;
-			}
-		}
-		if (hasStone) break;
+	_iterationMove = -1;
+	_load(board, turn, captures);
+	std::fill(_table.begin(), _table.end(), TableEntry{});
+	for (auto& history : _history) history.fill(0);
+	for (auto& killers : _killers) killers.fill(-1);
+	if (_winner(3 ^ turn)) return {-1, -1};
+	if (!_stoneCount) { _lastNodes = 1; _lastPV = "9,9"; return {9, 9}; }
+	int bestMove = -1, nearest = INF;
+	for (int i = 0; i < static_cast<int>(CELLS); ++i) {
+		if (!_features(i, turn).legal) continue;
+		int distance = std::abs(i / static_cast<int>(SIZE) - 9) + std::abs(i % static_cast<int>(SIZE) - 9);
+		if (distance < nearest) { nearest = distance; bestMove = i; }
 	}
-	if (!hasStone) {
-		_lastNodes = 1;
-		_lastScore = 0;
-		return Position({static_cast<int>(SIZE / 2), static_cast<int>(SIZE / 2)});
+	if (bestMove < 0) return {-1, -1};
+	int bestScore = _staticEval(turn);
+	MoveList initial = _generateMoves(turn, 0);
+	if (!_aborted && !initial.moves.empty()) bestMove = initial.moves.front().index;
+	if (!_aborted && initial.won) {
+		_iterationMove = bestMove;
+		_lastScore = WIN - 1;
+		_lastDepth = 1;
+		_lastNodes = _nodes;
+		_buildPV(turn, 1);
+		return {bestMove / static_cast<int>(SIZE), bestMove % static_cast<int>(SIZE)};
 	}
-
-	int bestX = -1, bestY = -1;
-	int bestScore = -INF;
-
-	for (unsigned int depth = MIN_DEPTH; depth <= MAX_DEPTH; ++depth) {
-		if (_timeUp()) break;
-
-		_aborted = false;
-		std::fill(std::begin(_pv), std::end(_pv), -1);
-		const int score = _minmax(depth, -INF, INF, _rootPlayer);
+	for (unsigned int depth = 1; depth <= MAX_DEPTH && !_timeUp(); ++depth) {
+		_iterationMove = -1;
+		const int score = _search(depth, 0, -INF, INF, turn, QUIESCENCE_DEPTH);
 		if (_aborted) break;
-
-		if (_pv[0] >= 0) {
-			bestX = _pv[0] / SIZE;
-			bestY = _pv[0] % SIZE;
+		if (_iterationMove >= 0) {
+			bestMove = _iterationMove;
 			bestScore = score;
 			_lastDepth = depth;
-			_lastScore = score;
+			_buildPV(turn, depth);
 		}
-
-		if (score >= WIN - static_cast<int>(MAX_DEPTH) || score <= -WIN + static_cast<int>(MAX_DEPTH))
-			break;
+		if (std::abs(score) >= MATE_THRESHOLD || initial.lost) break;
 	}
-
-	if (bestX < 0) {
-		const std::vector<Move> fallback = _generateMoves(_rootPlayer, 1);
-		if (!fallback.empty()) {
-			bestX = fallback.front().x;
-			bestY = fallback.front().y;
-			bestScore = fallback.front().score;
-		}
-	}
-
 	_lastNodes = _nodes;
 	_lastScore = bestScore;
-	_buildPV();
-
-	return Position({bestX, bestY});
+	if (_lastPV.empty()) _lastPV = std::to_string(bestMove / SIZE) + ',' + std::to_string(bestMove % SIZE);
+	return {bestMove / static_cast<int>(SIZE), bestMove % static_cast<int>(SIZE)};
 }
 
-unsigned int Solver::getLastDepth() const
-{
-	return _lastDepth;
-}
-
-unsigned long long Solver::getLastNodes() const
-{
-	return _lastNodes;
-}
-
-int Solver::getLastScore() const
-{
-	return _lastScore;
-}
-
-std::string Solver::getLastPV() const
-{
-	return _lastPV;
-}
+unsigned int Solver::getLastDepth() const { return _lastDepth; }
+unsigned long long Solver::getLastNodes() const { return _lastNodes; }
+int Solver::getLastScore() const { return _lastScore; }
+std::string Solver::getLastPV() const { return _lastPV; }

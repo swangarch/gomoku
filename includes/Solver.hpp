@@ -4,106 +4,124 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
-#include <cstdlib>
 #include <string>
-#include <unordered_map>
 #include <vector>
 #include "Position.hpp"
+#include "Rules.hpp"
 
 class Solver {
 	public:
-		static constexpr unsigned int SIZE = 19;
+		enum Cell { EMPTY = 0, BLACK = 1, WHITE = 2 };
+		static constexpr unsigned int SIZE = Rules::SIZE;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr unsigned int MIN_DEPTH = 1;
 		static constexpr unsigned int MAX_DEPTH = 10;
-		static constexpr int CAPTURE_TO_WIN = 10;
-
-		static constexpr int WIN = 1000000000;
+		static constexpr int CAPTURE_TO_WIN = Rules::CAPTURE_TO_WIN;
+		static constexpr int WIN = 100000000;
 		static constexpr int INF = 2000000000;
 
-		Solver() = default;
-		~Solver() = default;
-
-		Position solve(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone);
-
+		Solver();
+		Position solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
+		void setTimeLimit(int milliseconds);
+		void setNodeLimit(uint64_t nodes);
 		unsigned int getLastDepth() const;
 		unsigned long long getLastNodes() const;
 		int getLastScore() const;
 		std::string getLastPV() const;
+		int _evaluate() const;
+
+		int _rootPlayer = 1;
+		Rules::Board _board;
 
 	private:
-		struct Move {
-			int x;
-			int y;
-			int score;
+		static constexpr int MAX_PLY = 64;
+		static constexpr int QUIESCENCE_DEPTH = 8;
+		static constexpr int MATE_THRESHOLD = WIN - MAX_PLY;
+		static constexpr int TABLE_SIZE = 1 << 18;
+		struct Features {
+			int score = 0;
+			int fours = 0;
+			int threes = 0;
+			int captured = 0;
+			bool five = false;
+			bool captureSetup = false;
+			bool legal = false;
 		};
-
+		struct Move {
+			int index;
+			int score;
+			bool forcing;
+			bool capture = false;
+		};
+		struct MoveList {
+			std::vector<Move> moves;
+			bool forced = false;
+			bool lost = false;
+			bool won = false;
+		};
 		struct Undo {
-			int x;
-			int y;
-			int capturex1;
-			int capturey1;
-			int capturex2;
-			int capturey2;
-			bool captured;
+			int index;
+			int player;
+			std::array<int, 16> captured{};
+			int count = 0;
 			std::array<int, 2> capturesBefore;
 		};
-
+		enum Bound : uint8_t { EXACT, LOWER, UPPER };
 		struct TableEntry {
-			int score;
-			int move;
-			unsigned int depth;
-			uint8_t bound;
+			uint64_t key = 0;
+			int score = 0;
+			int16_t move = -1;
+			int8_t depth = -1;
+			Bound bound = EXACT;
+		};
+		struct Line {
+			std::vector<int> cells;
+			std::array<int, 2> scores{};
+			std::array<int, 2> fives{};
 		};
 
-		static constexpr int TIME_LIMIT_MS = 500;
-		static constexpr int MAX_MOVES = 12;
-
-		static constexpr int FIVE = 1000000;
-		static constexpr int OPEN_FOUR = 200000;
-		static constexpr int FOUR = 100000;
-		static constexpr int OPEN_THREE = 50000;
-		static constexpr int THREE = 10000;
-		static constexpr int OPEN_TWO = 50;
-		static constexpr int TWO = 10;
-		static constexpr int STONE = 1;
-		static constexpr int CAPTURE = 5000;
-		static constexpr int CAPTURE_PROGRESS = 1000;
-
-		std::vector<std::vector<uint8_t>> _board;
-		std::array<int, 2> _captures{0, 0};
-		int _rootPlayer = 1;
-
-		unsigned long long _nodes = 0;
+		mutable std::array<std::array<Features, CELLS>, 2> _featureCache{};
+		mutable std::array<std::array<bool, CELLS>, 2> _featureDirty{};
+		std::array<int, 2> _captures{};
+		std::array<int, CELLS> _neighbors{};
+		std::array<std::array<int, 4>, CELLS> _cellLines{};
+		std::vector<Line> _lines;
+		std::array<int, 2> _positionScore{};
+		std::array<int, 2> _fives{};
+		std::vector<Undo> _undo;
+		std::vector<TableEntry> _table;
+		std::array<std::array<int, CELLS>, 2> _history{};
+		std::array<std::array<int, 2>, MAX_PLY> _killers{};
+		uint64_t _boardHash = 0;
+		int _stoneCount = 0;
+		int _timeLimitMs = 500;
+		uint64_t _nodeLimit = 0;
+		uint64_t _nodes = 0;
 		bool _aborted = false;
 		std::chrono::steady_clock::time_point _start;
-
 		unsigned int _lastDepth = 0;
 		unsigned long long _lastNodes = 0;
 		int _lastScore = 0;
 		std::string _lastPV;
+		int _iterationMove = -1;
 
-		int _pv[MAX_DEPTH + 1]{};
-		std::vector<Undo> _undo;
-		std::unordered_map<uint64_t, TableEntry> _table;
-
-		static bool _onBoard(int x, int y);
-		void _load(const std::vector<std::vector<uint8_t>>& board, int turn, const std::array<int, 2>& captureStone);
-
-		std::vector<Move> _generateMoves(int player, unsigned int depth);
-		int _moveScore(int x, int y, int player);
-		int _winningMove(int player);
-
-		bool _play(const int x, const int y, int player);
+		void _load(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
+		void _setCell(int index, int value);
+		void _refreshLines(const Undo& undo);
+		void _scoreLine(int line);
+		bool _play(int index, int player);
 		void _unplay();
-		int _evaluate() const;
-		int _scorePosition(int x, int y, int player) const;
-		int _captureScore(int player) const;
+		Features _features(int index, int player) const;
+		bool _wins(int index, int player, const Features& features);
+		bool _hasImmediateWin(int player);
+		int _winner(int lastPlayer) const;
+		int _staticEval(int player) const;
 		uint64_t _hash(int player) const;
-		int _minmax(unsigned int depth, int alpha, int beta, int player);
+		MoveList _generateMoves(int player, int ply);
+		int _search(int depth, int ply, int alpha, int beta, int player, int qleft);
 		bool _timeUp();
-		void _buildPV();
+		void _buildPV(int player, unsigned int depth);
 };
-
 #endif
