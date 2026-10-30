@@ -34,7 +34,6 @@ class Solver {
 		Rules::Board _board;
 
 	private:
-		friend struct SolverTestAccess;
 		static constexpr int MAX_PLY = 64;
 		static constexpr int QUIESCENCE_DEPTH = 8;
 		static constexpr int MATE_THRESHOLD = WIN - MAX_PLY;
@@ -95,7 +94,7 @@ class Solver {
 		std::array<std::array<int, 2>, MAX_PLY> _killers{};
 		uint64_t _boardHash = 0;
 		int _stoneCount = 0;
-		int _timeLimitMs = 2000;
+		int _timeLimitMs = 500;
 		uint64_t _nodeLimit = 0;
 		uint64_t _nodes = 0;
 		bool _aborted = false;
