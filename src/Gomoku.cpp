@@ -27,23 +27,23 @@ void Gomoku::useAI(bool ai){
 
 int Gomoku::checkWinning(const Rules::Board& board, int player, const std::array<int, 2>& captures)
 {
- return Rules::checkWinning(board, player, captures);
+	return Rules::checkWinning(board, player, captures);
 }
 
 bool Gomoku::capture(Rules::Board& board, int x, int y, int player,
-                     std::array<int, 2>& captures, std::array<int, 2>* firstCaptured)
+		std::array<int, 2>& captures, std::array<int, 2>* firstCaptured)
 {
- return Rules::capture(board, x, y, player, captures, firstCaptured);
+	return Rules::capture(board, x, y, player, captures, firstCaptured);
 }
 
 bool Gomoku::isOnBoard(int x, int y)
 {
- return Rules::isOnBoard(x, y);
+	return Rules::isOnBoard(x, y);
 }
 
 bool Gomoku::checkDoubleFreeThree(const Rules::Board& board, int player, int x, int y)
 {
- return Rules::checkDoubleFreeThree(board, player, x, y);
+	return Rules::checkDoubleFreeThree(board, player, x, y);
 }
 
 Position Gomoku::_gomokuSolver(){

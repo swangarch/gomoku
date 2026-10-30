@@ -1,8 +1,10 @@
 #ifndef SOLVER_HPP
 #define SOLVER_HPP
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
