@@ -65,6 +65,25 @@ Position Gomoku::_gomokuSolver(){
 std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	if (_board[x][y] != 0) return _board;
 
+	_board[x][y] = _turn;
+	auto tmpCaptureStone = _captureStone;
+	capture(_board, x, y, _turn, tmpCaptureStone);
+	if (tmpCaptureStone[0] >= Rules::CAPTURE_TO_WIN)
+	{
+		_winner = 1;
+		_captureStone = tmpCaptureStone;
+		_moveHistory.push_back(History{x, y, _turn});
+		return _board;
+	}
+	else if (tmpCaptureStone[1] >= Rules::CAPTURE_TO_WIN)
+	{
+		_winner = 2;
+		_captureStone = tmpCaptureStone;
+		_moveHistory.push_back(History{x, y, _turn});
+		return _board;
+	}
+	_board[x][y] = 0;
+
 	if (checkDoubleFreeThree(_board, _turn, x, y))
 	{
 		std::cout << "Forbidden move: double three is illegal" << std::endl;
