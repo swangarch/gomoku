@@ -34,9 +34,9 @@ UI::UI():
 	_colorBlack = sf::Color(130, 130, 130);
 
 	_sprite_background.setScale({0.57f, 0.55f});
-	_sprite_robot_off.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
+	_sprite_robot_off.setPosition({1.18f * _windowHeight - 40.f, 0.72f * _windowHeight - 25.f});
 	_sprite_robot_off.setScale({52.f / _texture_robot_off.getSize().x, 52.f / _texture_robot_off.getSize().y});
-	_sprite_robot_on.setPosition({1.18f * _windowHeight - 15.f, 0.72f * _windowHeight - 25.f});
+	_sprite_robot_on.setPosition({1.18f * _windowHeight - 40.f, 0.72f * _windowHeight - 25.f});
 	_sprite_robot_on.setScale({52.f / _texture_robot_on.getSize().x, 52.f / _texture_robot_on.getSize().y});
 
     _window = sf::RenderWindow(sf::VideoMode({_windowWidth, _windowHeight}), "Gomoku");
@@ -104,23 +104,25 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	drawText("Gomoku", 45, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
 	drawText("Gomoku", 45, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
 
-	// Turn
-	drawText((turn == 1 ? std::string("White") : std::string("Black")) + std::string("'s turn"), 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
+	// Next move
+	drawText("Next Move", 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
 	drawStone(recMidX - 2.f * _gridSize, 0.3f * _windowHeight, _circleSize, turn);
 
 	// Capture
 	drawText(std::string("Capture stone\n"), 15, 0.f, 0.37f, sf::Color(0, 0, 0), _fontMain);
-	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.1f, 0.40f, sf::Color(0, 0, 0), _fontSmall);
+	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.095f, 0.405f, sf::Color(0, 0, 0), _fontSmall);
+	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.1f, 0.40f, sf::Color(173, 156, 144), _fontSmall);
 	
 	// Winner
 	drawText(std::string("Score\n"), 15, 0.f, 0.50f, sf::Color(0, 0, 0), _fontMain);
-	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.1f, 0.53f, sf::Color(0, 0, 0), _fontSmall);
+	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.095f, 0.535f, sf::Color(0, 0, 0), _fontSmall);
+	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.1f, 0.53f, sf::Color(173, 156, 144), _fontSmall);
 
 	drawStone(recMidX - 2.f * _gridSize, 0.62f * _windowHeight, _circleSize, 1);
 	drawStone(recMidX + 0.f * _gridSize, 0.62f * _windowHeight, _circleSize, 2);
 
 	// AI
-	drawText(std::string("AI ") + (ai ? std::string("Enabled") : std::string("Disabled")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
+	drawText(std::string("AI ") + (ai ? std::string("On") : std::string("Off")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
 	
 	if (ai){
 		_window.draw(_sprite_robot_on);
@@ -128,7 +130,7 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 		_window.draw(_sprite_robot_off);
 	}
 	// Notice
-	drawText("R to reset game\nA to enable AI\nS for suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
+	drawText("R Reset game\nA Enable AI\nS Suggestion", 15, 0.f, 0.78, sf::Color(0, 0, 0), _fontMain);
 }
 
 
@@ -215,23 +217,37 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
     }
 
 	if (winner != 0){
+		sf::Text boardResult(_fontSmall, winner == 1 ? "White win!" : "Black win!", 45);
+		sf::FloatRect resultBounds = boardResult.getLocalBounds();
+		boardResult.setOrigin({resultBounds.position.x + resultBounds.size.x * 0.5f,
+			resultBounds.position.y + resultBounds.size.y * 0.5f});
+		float boardCenter = _gridSize * (SIZE + 2.f) * 0.5f;
+		boardResult.setPosition({boardCenter - 1.f, boardCenter + 3.f});
+		boardResult.setFillColor(sf::Color::Black);
+		_window.draw(boardResult);
+		boardResult.move({1.f, -3.f});
+		boardResult.setFillColor(sf::Color(130, 215, 225));
+		_window.draw(boardResult);
+
 		std::string winningMessage = ai
 			? (winner == 1 ? "You win!" : "AI win!")
 			: (winner == 1 ? "White win!" : "Black win!");
 
-		int textSize = 50;
-		float textX = 0.5f * _windowWidth - 6 * textSize * 0.5f;
-		float textY = 0.5f * _windowHeight - textSize * 0.5f;
+		int textSize = 10;
 		sf::Text text(_fontSmall, winningMessage, textSize);
 		sf::FloatRect bounds = text.getLocalBounds();
-		// Fit the text into the empty screen area below the robot's face.
-		float scale = std::max((bounds.size.x + 48.f) / 740.f,
-			(bounds.size.y + 32.f) / 170.f);
+		// Keep the result beside the Next Move label and its stone.
+		float robotSize = 88.f;
+		float robotX = _windowWidth - robotSize - 25.f;
+		float robotY = 0.23f * _windowHeight;
 		sf::Sprite& robot = (!ai || winner == 1) ? _sprite_screen_happy : _sprite_screen_unhappy;
+		float scale = robotSize / robot.getTexture().getSize().x;
 		robot.setScale({scale, scale});
-		robot.setPosition({textX + bounds.position.x + bounds.size.x * 0.5f - 627.f * scale,
-			textY + bounds.position.y + bounds.size.y * 0.5f - 710.f * scale});
+		robot.setPosition({robotX, robotY});
 		_window.draw(robot);
+
+		float textX = robotX + 627.f * scale - bounds.position.x - bounds.size.x * 0.5f;
+		float textY = robotY + 710.f * scale - bounds.position.y - bounds.size.y * 0.5f;
 		drawWinningText(winningMessage, textSize, textX, textY);
 	}
 	
