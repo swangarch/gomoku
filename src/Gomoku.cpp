@@ -67,7 +67,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 
 	_board[x][y] = _turn;
 	auto tmpCaptureStone = _captureStone;
-	capture(_board, x, y, _turn, tmpCaptureStone);
+	bool canCapture = capture(_board, x, y, _turn, tmpCaptureStone);
 	if (tmpCaptureStone[0] >= Rules::CAPTURE_TO_WIN)
 	{
 		_winner = 1;
@@ -84,7 +84,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	}
 	_board[x][y] = 0;
 
-	if (checkDoubleFreeThree(_board, _turn, x, y))
+	if (!canCapture && checkDoubleFreeThree(_board, _turn, x, y))
 	{
 		std::cout << "Forbidden move: double three is illegal" << std::endl;
 		return _board;
