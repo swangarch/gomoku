@@ -10,9 +10,9 @@ else
 	$(error Unsupported OS: $(UNAME))
 endif
 
-CPPC = c++
+CPPC = g++
 
-CFLAG = -Wall -Wextra -Werror -std=c++20
+CXXFLAGS = -Wall -Wextra -Werror -std=c++20 -g -O1 -fsanitize=address -fno-omit-frame-pointer
 
 SFML_VERSION = 3.1.0
 SFML_ARCHIVE = SFML-$(SFML_VERSION)-linux-gcc-64-bit.tar.gz
@@ -45,10 +45,10 @@ NAME = Gomoku
 all: $(NAME)
 
 $(NAME): $(OBJS)
-	$(CPPC) $(CFLAG) $(OBJS) $(LINKS) -o $(NAME)
+	$(CPPC) $(CXXFLAGS) $(OBJS) $(LINKS) -o $(NAME)
 
 %.o:%.cpp
-	$(CPPC) $(INCLUDES) $(CFLAG) -c $< -o $@
+	$(CPPC) $(INCLUDES) $(CXXFLAGS) -c $< -o $@
 
 clean:
 	rm -f $(OBJS)
