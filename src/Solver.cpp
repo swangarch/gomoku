@@ -2,7 +2,6 @@
 
 Solver::Solver() : _table(TABLE_SIZE)
 {
-	(void)patterns();
 	for (int d = 0; d < 4; ++d) {
 		for (int x = 0; x < Rules::SIZE; ++x) {
 			for (int y = 0; y < Rules::SIZE; ++y) {
@@ -65,10 +64,7 @@ const std::array<Pattern, 6561>& Solver::patterns()
 				}
 				if (stones == 3 && empty == 1) p.three = true;
 			}
-			while (winningPoints) {
-				winningPoints &= winningPoints - 1;
-				++p.fours;
-			}
+			p.fours += __builtin_popcount(winningPoints);
 			p.score += p.five ? FIVE : p.fours >= 2 ? FOURS : p.fours ? FOUR : p.three ? THREE : 0;
 		}
 		return result;
@@ -504,20 +500,25 @@ Position Solver::solve(const Rules::Board& board, int turn, const std::array<int
 	_lastDepth = 0;
 	_lastNodes = 0;
 	_lastScore = 0;
-	_lastPV.clear();
 	_iterationMove = -1;
+
+	_lastPV.clear();
 	_load(board, turn, captures);
 	std::fill(_table.begin(), _table.end(), TableEntry{});
+
 	for (auto& history : _history) history.fill(0);
 	for (auto& killers : _killers) killers.fill(-1);
+
 	if (_winner(3 ^ turn)) return {-1, -1};
 	if (!_stoneCount) { _lastNodes = 1; _lastPV = "9,9"; return {9, 9}; }
 	int bestMove = -1, nearest = INF;
+
 	for (int i = 0; i < static_cast<int>(CELLS); ++i) {
 		if (!_features(i, turn).legal) continue;
 		int distance = std::abs(i / static_cast<int>(SIZE) - 9) + std::abs(i % static_cast<int>(SIZE) - 9);
 		if (distance < nearest) { nearest = distance; bestMove = i; }
 	}
+
 	if (bestMove < 0) return {-1, -1};
 	int bestScore = _staticEval(turn);
 	MoveList initial = _generateMoves(turn, 0);

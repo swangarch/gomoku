@@ -82,6 +82,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 		_moveHistory.push_back(History{x, y, _turn});
 		return _board;
 	}
+	_captureStone = tmpCaptureStone;
 	_board[x][y] = 0;
 
 	if (!canCapture && checkDoubleFreeThree(_board, _turn, x, y))

@@ -109,13 +109,13 @@ class Solver {
 		std::vector<TableEntry> _table;
 		std::array<std::array<int, CELLS>, 2> _history{};
 		std::array<std::array<int, 2>, MAX_PLY> _killers{};
+		std::chrono::steady_clock::time_point _start;
 		uint64_t _boardHash = 0;
 		int _stoneCount = 0;
 		int _timeLimitMs = 500;
 		uint64_t _nodeLimit = 0;
-		uint64_t _nodes = 0;
 		bool _aborted = false;
-		std::chrono::steady_clock::time_point _start;
+		uint64_t _nodes = 0;
 		unsigned int _lastDepth = 0;
 		unsigned long long _lastNodes = 0;
 		int _lastScore = 0;
