@@ -11,9 +11,18 @@
 #include "Position.hpp"
 #include "Rules.hpp"
 
+struct Pattern {
+	int score = 0;
+	int fours = 0;
+	bool three = false;
+	bool five = false;
+};
+
 class Solver {
 	public:
 		enum Cell { EMPTY = 0, BLACK = 1, WHITE = 2 };
+		static constexpr int directions[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+		static constexpr int power3[8] = {1, 3, 9, 27, 81, 243, 729, 2187};
 		static constexpr unsigned int SIZE = Rules::SIZE;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr unsigned int MIN_DEPTH = 1;
@@ -21,9 +30,15 @@ class Solver {
 		static constexpr int CAPTURE_TO_WIN = Rules::CAPTURE_TO_WIN;
 		static constexpr int WIN = 100000000;
 		static constexpr int INF = 2000000000;
+		static constexpr int FIVE = 1000000;
+		static constexpr int FOURS = 120000;
+		static constexpr int FOUR = 18000;
+		static constexpr int THREE = 4000;
 
 		Solver();
 		Position solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
+		static uint64_t mix(uint64_t x);
+		static const std::array<Pattern, 6561>& patterns();
 		void setTimeLimit(int milliseconds);
 		void setNodeLimit(uint64_t nodes);
 		unsigned int getLastDepth() const;

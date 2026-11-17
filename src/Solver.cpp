@@ -1,72 +1,5 @@
 #include "Solver.hpp"
 
-namespace {
-	constexpr int directions[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
-	constexpr int power3[8] = {1, 3, 9, 27, 81, 243, 729, 2187};
-
-	uint64_t mix(uint64_t x)
-	{
-		x += 0x9e3779b97f4a7c15ULL;
-		x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
-		x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
-		return x ^ (x >> 31);
-	}
-
-	struct Pattern {
-		int score = 0;
-		int fours = 0;
-		bool three = false;
-		bool five = false;
-	};
-
-	const std::array<Pattern, 6561>& patterns()
-	{
-		static const auto table = [] {
-			std::array<Pattern, 6561> result{};
-			for (int code = 0; code < 6561; ++code) {
-				int cells[9]{};
-				cells[4] = 1;
-				int value = code;
-				for (int k = 0; k < 9; ++k) {
-					if (k == 4) continue;
-					cells[k] = value % 3;
-					value /= 3;
-				}
-				auto& p = result[code];
-				unsigned int winningPoints = 0;
-				for (int start = 0; start <= 4; ++start) {
-					int stones = 0, empty = 0, hole = -1;
-					for (int k = start; k < start + 5; ++k) {
-						stones += cells[k] == 1;
-						if (cells[k] == 0) { ++empty; hole = k; }
-					}
-					if (stones == 5) p.five = true;
-					if (stones == 4 && empty == 1) winningPoints |= 1u << hole;
-					if (stones == 2 && empty == 3) p.score += 12;
-					if (stones == 3 && empty == 2) p.score += 150;
-				}
-				for (int start = 1; start <= 4; ++start) {
-					if (cells[start - 1] || cells[start + 4]) continue;
-					int stones = 0, empty = 0;
-					for (int k = start; k < start + 4; ++k) {
-						stones += cells[k] == 1;
-						empty += cells[k] == 0;
-					}
-					if (stones == 3 && empty == 1) p.three = true;
-				}
-				while (winningPoints) {
-					winningPoints &= winningPoints - 1;
-					++p.fours;
-				}
-				p.score += p.five ? 1000000 : p.fours >= 2 ? 120000 :
-					p.fours ? 18000 : p.three ? 4000 : 0;
-			}
-			return result;
-		}();
-		return table;
-	}
-}
-
 Solver::Solver() : _table(TABLE_SIZE)
 {
 	(void)patterns();
@@ -89,8 +22,68 @@ Solver::Solver() : _table(TABLE_SIZE)
 	_undo.reserve(MAX_PLY);
 }
 
-void Solver::setTimeLimit(int milliseconds) { _timeLimitMs = std::max(1, milliseconds); }
-void Solver::setNodeLimit(uint64_t nodes) { _nodeLimit = nodes; }
+uint64_t Solver::mix(uint64_t x)
+{
+	x += 0x9e3779b97f4a7c15ULL;
+	x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+	x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+	return x ^ (x >> 31);
+}
+
+const std::array<Pattern, 6561>& Solver::patterns()
+{
+	static const auto table = [] {
+		std::array<Pattern, 6561> result{};
+		for (int code = 0; code < 6561; ++code) {
+			int cells[9]{};
+			cells[4] = 1;
+			int value = code;
+			for (int k = 0; k < 9; ++k) {
+				if (k == 4) continue;
+				cells[k] = value % 3;
+				value /= 3;
+			}
+			auto& p = result[code];
+			unsigned int winningPoints = 0;
+			for (int start = 0; start <= 4; ++start) {
+				int stones = 0, empty = 0, hole = -1;
+				for (int k = start; k < start + 5; ++k) {
+					stones += cells[k] == 1;
+					if (cells[k] == 0) { ++empty; hole = k; }
+				}
+				if (stones == 5) p.five = true;
+				if (stones == 4 && empty == 1) winningPoints |= 1u << hole;
+				if (stones == 3 && empty == 2) p.score += 150;
+				if (stones == 2 && empty == 3) p.score += 12;
+			}
+			for (int start = 1; start <= 4; ++start) {
+				if (cells[start - 1] || cells[start + 4]) continue;
+				int stones = 0, empty = 0;
+				for (int k = start; k < start + 4; ++k) {
+					stones += cells[k] == 1;
+					empty += cells[k] == 0;
+				}
+				if (stones == 3 && empty == 1) p.three = true;
+			}
+			while (winningPoints) {
+				winningPoints &= winningPoints - 1;
+				++p.fours;
+			}
+			p.score += p.five ? FIVE : p.fours >= 2 ? FOURS : p.fours ? FOUR : p.three ? THREE : 0;
+		}
+		return result;
+	}();
+	return table;
+}
+
+void Solver::setTimeLimit(int milliseconds)
+{
+	_timeLimitMs = std::max(1, milliseconds);
+}
+void Solver::setNodeLimit(uint64_t nodes)
+{
+	_nodeLimit = nodes;
+}
 
 void Solver::_load(const Rules::Board& board, int turn, const std::array<int, 2>& captures)
 {
