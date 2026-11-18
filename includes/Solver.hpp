@@ -34,10 +34,13 @@ class Solver {
 		static constexpr int FOURS = 120000;
 		static constexpr int FOUR = 18000;
 		static constexpr int THREE = 4000;
+		static constexpr int FORCE = 1000000;
+		static constexpr int CAPTURE = 500000;
+		int _rootPlayer = 1;
 
 		Solver();
-		Position solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
-		static uint64_t mix(uint64_t x);
+		Position		solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
+		static uint64_t	mix(uint64_t x);
 		static const std::array<Pattern, 6561>& patterns();
 		void setTimeLimit(int milliseconds);
 		void setNodeLimit(uint64_t nodes);
@@ -46,15 +49,9 @@ class Solver {
 		int getLastScore() const;
 		std::string getLastPV() const;
 		int _evaluate() const;
-
-		int _rootPlayer = 1;
 		Rules::Board _board;
 
 	private:
-		static constexpr int MAX_PLY = 64;
-		static constexpr int QUIESCENCE_DEPTH = 8;
-		static constexpr int MATE_THRESHOLD = WIN - MAX_PLY;
-		static constexpr int TABLE_SIZE = 1 << 18;
 		struct Features {
 			int score = 0;
 			int fours = 0;
@@ -97,6 +94,9 @@ class Solver {
 			std::array<int, 2> fives{};
 		};
 
+		static constexpr int MAX_PLY = 64;
+		static constexpr int MATE_THRESHOLD = WIN - MAX_PLY;
+		static constexpr int TABLE_SIZE = 1 << 18;
 		mutable std::array<std::array<Features, CELLS>, 2> _featureCache{};
 		mutable std::array<std::array<bool, CELLS>, 2> _featureDirty{};
 		std::array<int, 2> _captures{};
@@ -110,33 +110,33 @@ class Solver {
 		std::array<std::array<int, CELLS>, 2> _history{};
 		std::array<std::array<int, 2>, MAX_PLY> _killers{};
 		std::chrono::steady_clock::time_point _start;
-		uint64_t _boardHash = 0;
-		int _stoneCount = 0;
-		int _timeLimitMs = 500;
-		uint64_t _nodeLimit = 0;
-		bool _aborted = false;
-		uint64_t _nodes = 0;
+		uint64_t	_boardHash = 0;
+		int			_stoneCount = 0;
+		int			_timeLimitMs = 500;
+		uint64_t	_nodeLimit = 0;
+		bool		_aborted = false;
+		uint64_t	_nodes = 0;
 		unsigned int _lastDepth = 0;
 		unsigned long long _lastNodes = 0;
-		int _lastScore = 0;
+		int			_lastScore = 0;
 		std::string _lastPV;
-		int _iterationMove = -1;
+		int			_iterationMove = -1;
 
-		void _load(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
-		void _setCell(int index, int value);
-		void _refreshLines(const Undo& undo);
-		void _scoreLine(int line);
-		bool _play(int index, int player);
-		void _unplay();
-		Features _features(int index, int player) const;
-		bool _wins(int index, int player, const Features& features);
-		bool _hasImmediateWin(int player);
-		int _winner(int lastPlayer) const;
-		int _staticEval(int player) const;
+		void	_load(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
+		void	_setCell(int index, int value);
+		void	_refreshLines(const Undo& undo);
+		void	_scoreLine(int line);
+		bool	_play(int index, int player);
+		void	_unplay();
+		bool	_wins(int index, int player, const Features& features);
+		bool	_hasImmediateWin(int player);
+		int		_winner(int lastPlayer) const;
+		int		_staticEval(int player) const;
 		uint64_t _hash(int player) const;
+		Features _features(int index, int player) const;
 		MoveList _generateMoves(int player, int ply);
-		int _search(int depth, int ply, int alpha, int beta, int player, int qleft);
-		bool _timeUp();
-		void _buildPV(int player, unsigned int depth);
+		int		_minmax(int depth, int ply, int alpha, int beta, int player);
+		bool	_timeUp();
+		void	_buildPV(int player, unsigned int depth);
 };
 #endif

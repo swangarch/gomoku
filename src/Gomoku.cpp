@@ -53,9 +53,9 @@ Position Gomoku::_gomokuSolver(){
 	double duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
 
 	std::cout << YELLOW << "Execution Time: " << duration / 1e3 << " ms\n" << RESET;
-	std::cout << "Solver: completed depth " << _solver.getLastDepth()
+	std::cout << GREEN << "Solver: completed depth " << _solver.getLastDepth()
 		<< ", traversed nodes " << _solver.getLastNodes()
-		<< ", state score " << _solver.getLastScore() << std::endl;
+		<< ", state score " << _solver.getLastScore() << RESET << std::endl;
 
 	solveTime.push_back(duration / 1e3);
 
@@ -87,7 +87,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 
 	if (!canCapture && checkDoubleFreeThree(_board, _turn, x, y))
 	{
-		std::cout << "Forbidden move: double three is illegal" << std::endl;
+		std::cout << RED << "Forbidden move: double free three introduced not by a capture is illegal" << RESET << std::endl;
 		return _board;
 	}
 
@@ -159,7 +159,7 @@ int Gomoku::run(){
 
 					unsigned int x = std::round((px.x - gridSize * 1.5) / gridSize);
 					unsigned int y = std::round((px.y - gridSize * 1.5) / gridSize);
-					std::cout << "Player played at x: " << x << "    y: " << y << std::endl;
+					//std::cout << "Player played at x: " << x << "    y: " << y << std::endl;
 					if (x > SIZE - 1 || y > SIZE - 1) continue;
 					_board = _updateBorad(x, y);
 					/*printBoardCount();
