@@ -3,8 +3,10 @@
 
 # include <SFML/Graphics.hpp>
 # include <array>
+# include <cmath>
 # include <vector>
 # include <iostream>
+# include "Rules.hpp"
 # include "Solver.hpp"
 # include "Position.hpp"
 # include "UI.hpp"
@@ -24,6 +26,7 @@
 class Gomoku {
 	public:
 		static const uint8_t SIZE = 19;
+		double execTime = 0.0;
 		enum Cell
 		{
 			EMPTY = 0,

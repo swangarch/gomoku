@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 #include <string>
 #include <vector>
 #include "Position.hpp"
@@ -25,9 +26,9 @@ class Solver {
 		static constexpr int power3[8] = {1, 3, 9, 27, 81, 243, 729, 2187};
 		static constexpr unsigned int SIZE = Rules::SIZE;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
+		static constexpr int CAPTURE_TO_WIN = Rules::CAPTURE_TO_WIN;
 		static constexpr unsigned int MIN_DEPTH = 1;
 		static constexpr unsigned int MAX_DEPTH = 10;
-		static constexpr int CAPTURE_TO_WIN = Rules::CAPTURE_TO_WIN;
 		static constexpr int WIN = 100000000;
 		static constexpr int INF = 2000000000;
 		static constexpr int FIVE = 1000000;
@@ -97,6 +98,7 @@ class Solver {
 		static constexpr int MAX_PLY = 64;
 		static constexpr int MATE_THRESHOLD = WIN - MAX_PLY;
 		static constexpr int TABLE_SIZE = 1 << 18;
+		static constexpr int STEP = 10;
 		mutable std::array<std::array<Features, CELLS>, 2> _featureCache{};
 		mutable std::array<std::array<bool, CELLS>, 2> _featureDirty{};
 		std::array<int, 2> _captures{};

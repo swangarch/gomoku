@@ -1,7 +1,4 @@
 # include "Gomoku.hpp"
-# include <cmath>
-# include "Rules.hpp"
-# include "Solver.hpp"
 
 Gomoku::Gomoku() : _board(SIZE, std::vector<uint8_t>(SIZE)), _ui(UI()), _turn(1), _winner(0), _ai(false), _sugg(false), _suggPos(Position({-1, -1})), _captureStone({0, 0}), _winnerRecord({0, 0})
 {
@@ -51,8 +48,8 @@ Position Gomoku::_gomokuSolver(){
 	Position pos = _solver.solve(_board, _turn, _captureStone);
 	auto end = std::chrono::high_resolution_clock::now();
 	double duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+	execTime = duration / 1e3;
 
-	std::cout << YELLOW << "Execution Time: " << duration / 1e3 << " ms\n" << RESET;
 	std::cout << GREEN << "Solver: completed depth " << _solver.getLastDepth()
 		<< ", traversed nodes " << _solver.getLastNodes()
 		<< ", state score " << _solver.getLastScore() << RESET << std::endl;
@@ -104,7 +101,7 @@ std::vector<std::vector<uint8_t>> Gomoku::_updateBorad(int x, int y){
 	_turn = 3 ^ _turn;
 	_ui.getWindow().clear(sf::Color(255, 229, 204));
 	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
-			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back(), execTime);
 	if (_turn == 2 && _ai) {
 		Position pos1 = _gomokuSolver();
 		if (pos1.x < 0 || pos1.y < 0 || !isOnBoard(pos1.x, pos1.y)){
@@ -132,7 +129,7 @@ int Gomoku::_winningHandler(){
 	if (_winner == 0){ return false; }
 
 	_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
-			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
+			(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back(), execTime);
 	std::string winningMessage = _winner == 1? std::string("White win!") : std::string("Black win!");
 	std::cout << winningMessage << std::endl;
 	_winnerRecord[_winner - 1] += 1;
@@ -180,17 +177,17 @@ int Gomoku::run(){
 				} else if (keyPressed->scancode == sf::Keyboard::Scan::S){
 					if (_sugg) {
 						_sugg = false;
-						std::cout << "AI suggestion is activated." << std::endl;
+						std::cout << "AI suggestion is deactivated." << std::endl;
 					} else {
 						_sugg = true;
-						std::cout << "AI suggestion is deactivated." << std::endl;
+						std::cout << "AI suggestion is activated." << std::endl;
 					}
 				}
 			}
 		}
 		_ui.getWindow().clear(sf::Color(255, 229, 204));
 		_ui.draw(_board, _captureStone, _winnerRecord, _ai, _turn, _sugg ? _suggPos : Position{-1, -1}, _winner,
-				(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back());
+				(_sugg || _moveHistory.empty()) ? History{-1, -1, 0} : _moveHistory.back(), execTime);
 	}
 	return 0;
 }

@@ -370,6 +370,7 @@ Solver::MoveList Solver::_generateMoves(int player, int ply)
 	}
 	std::sort(result.moves.begin(), result.moves.end(), [](const Move& a, const Move& b){
 			return a.score != b.score ? a.score > b.score : a.index < b.index;});
+	//std::cout << "generated " << result.moves.size() << " moves" << std::endl;
 	return result;
 }
 
@@ -437,10 +438,9 @@ int Solver::_minmax(int depth, int ply, int alpha, int beta, int player)
 	}
 
 	int searched = 0;
-	const int width = ply == 0 ? 25 : depth >= 3 ? 10 : 14;
 
 	for (const auto& move : list.moves) {
-		if (!list.forced && searched >= width && !move.forcing && !move.capture) continue;
+		if (!list.forced && searched >= STEP && !move.forcing && !move.capture) continue;
 		if (!_play(move.index, player)) continue;
 
 		const int nextDepth = depth - 1;
@@ -552,16 +552,16 @@ Position Solver::solve(const Rules::Board& board, int turn, const std::array<int
 	for (unsigned int depth = 1; depth <= MAX_DEPTH && !_timeUp(); ++depth) {
 		_iterationMove = -1;
 		const int score = _minmax(depth, 0, -INF, INF, turn);
+		_lastDepth = depth;
 		if (_aborted) break;
 		if (_iterationMove >= 0) {
 			bestMove = _iterationMove;
 			bestScore = score;
-			_lastDepth = depth;
 			_buildPV(turn, depth);
 		}
 		if (std::abs(score) >= MATE_THRESHOLD || initial.lost) break;
 	}
-	
+
 	_lastNodes = _nodes;
 	_lastScore = bestScore;
 	if (_lastPV.empty()) _lastPV = std::to_string(bestMove / SIZE) + ',' + std::to_string(bestMove % SIZE);

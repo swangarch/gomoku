@@ -96,13 +96,16 @@ void UI::_drawBoard(const  std::vector<std::vector<uint8_t>>& board, const Histo
 }
 
 		
-void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn){
+void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRecord, bool ai, int turn, double time = 0.0) {
 
 	float recMidX = _windowHeight + (_windowWidth - _windowHeight) * 0.4f + 10.f;
 
 	// Title
 	drawText("Gomoku", 45, -0.055f, 0.11, sf::Color(0, 0, 0), _fontTitle);
 	drawText("Gomoku", 45, -0.05f, 0.105, sf::Color(173, 156, 144), _fontTitle);
+
+	// Execution time
+	drawText("Timer: " + std::to_string(time) + " ms", 12, 0.f, 0.20f, sf::Color(0, 0, 0), _fontMain);
 
 	// Next move
 	drawText("Next Move", 15, 0.f, 0.26f, sf::Color(0, 0, 0), _fontMain);
@@ -112,7 +115,7 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 	drawText(std::string("Capture stone\n"), 15, 0.f, 0.37f, sf::Color(0, 0, 0), _fontMain);
 	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.095f, 0.405f, sf::Color(0, 0, 0), _fontSmall);
 	drawText(std::to_string(captureStone[0]) + std::string("  :  ") + std::to_string(captureStone[1]), 35, 0.1f, 0.40f, sf::Color(173, 156, 144), _fontSmall);
-	
+
 	// Winner
 	drawText(std::string("Score\n"), 15, 0.f, 0.50f, sf::Color(0, 0, 0), _fontMain);
 	drawText(std::to_string(winnerRecord[0]) + std::string("  :  ") + std::to_string(winnerRecord[1]), 35, 0.095f, 0.535f, sf::Color(0, 0, 0), _fontSmall);
@@ -123,7 +126,7 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 
 	// AI
 	drawText(std::string("AI ") + (ai ? std::string("On") : std::string("Off")), 15, 0.f, 0.72f, sf::Color(0, 0, 0), _fontMain);
-	
+
 	if (ai){
 		_window.draw(_sprite_robot_on);
 	} else {
@@ -135,7 +138,7 @@ void UI::_drawUI(std::array<int, 2>& captureStone, std::array<int, 2>& winnerRec
 
 
 void UI::drawCircle(float x, float y, float radius, const sf::Color& color, const sf::Color& edgeColor){
-    sf::CircleShape shape(radius);
+	sf::CircleShape shape(radius);
 	shape.setPosition({x, y});
 	shape.setOutlineThickness(2.f);
 	shape.setOutlineColor(edgeColor);	
@@ -152,15 +155,15 @@ void UI::drawStone(float x, float y, float radius, int turn, Mode mode){
 		return;
 	}
 	drawCircle(x + 2.f, y + 2.f, _circleSize, sf::Color(30, 30, 30), sf::Color(30, 30, 30));
-    if (turn == 1) {
-        drawCircle(x, y, radius, _colorWhiteShadow, _colorWhiteShadow);
+	if (turn == 1) {
+		drawCircle(x, y, radius, _colorWhiteShadow, _colorWhiteShadow);
 		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorWhitePlatform, _colorWhitePlatform);
 		drawCircle(x + radius* 0.4, y + radius * 0.4, radius * 0.3, _colorWhite, _colorWhite);
-    } else if (turn == 2) {
-        drawCircle(x, y, radius, _colorBlackShadow, _colorBlackShadow);
+	} else if (turn == 2) {
+		drawCircle(x, y, radius, _colorBlackShadow, _colorBlackShadow);
 		drawCircle(x + radius * 0.25, y + radius * 0.25, radius * 0.75, _colorBlackPlatform, _colorBlackPlatform);
 		drawCircle(x + radius * 0.4, y + radius * 0.4, radius * 0.3, _colorBlack, _colorBlack);
-    }
+	}
 	if (mode == HISTORY) {
 		sf::CircleShape frame(radius);
 		frame.setPosition({x, y});
@@ -170,18 +173,18 @@ void UI::drawStone(float x, float y, float radius, int turn, Mode mode){
 		_window.draw(frame);
 	}
 }
-		
+
 void UI::drawText(const std::string& str, int size, float rel_x, float rel_y, const sf::Color& color, sf::Font& font){
-    sf::Text text = sf::Text(font, str, size);
+	sf::Text text = sf::Text(font, str, size);
 
 	text.setFillColor(color);
 	text.move({static_cast<float>(_windowHeight + rel_x * (_windowWidth - _windowHeight) + 10.f), 
-				static_cast<float>(rel_y * _windowHeight)});
+			static_cast<float>(rel_y * _windowHeight)});
 	_window.draw(text);
 }
 
 void UI::drawWinningText(const std::string& str, int size, float x, float y){
-    sf::Text text = sf::Text(_fontSmall, str, size);
+	sf::Text text = sf::Text(_fontSmall, str, size);
 
 	text.setFillColor(sf::Color(25, 25, 25));
 	text.move({x, y});
@@ -190,12 +193,12 @@ void UI::drawWinningText(const std::string& str, int size, float x, float y){
 	text.move({-1.f, -1.f});
 	_window.draw(text);
 }
-		
+
 void UI::draw(const std::vector<std::vector<uint8_t>>& board,
-        std::array<int, 2>& captureStone,
+		std::array<int, 2>& captureStone,
 		std::array<int, 2>& winnerRecord,
-        bool ai, int turn, const Position& suggPos, int winner, const History& lastMove){
-   	
+		bool ai, int turn, const Position& suggPos, int winner, const History& lastMove, double time = 0.0){
+
 	// Texture
 	_window.draw(_sprite_background);
 	sf::RectangleShape rectangle({0.91f * _windowHeight, 0.91f * _windowHeight});
@@ -208,19 +211,19 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
 	_window.draw(rectangle);
 
 
-    _drawBoard(board, lastMove);
-	_drawUI(captureStone, winnerRecord, ai, turn);
+	_drawBoard(board, lastMove);
+	_drawUI(captureStone, winnerRecord, ai, turn, time);
 
-    // Draw suggestion
-    if (!ai && suggPos.x >= 0){
+	// Draw suggestion
+	if (!ai && suggPos.x >= 0){
 		drawStone(_gridSize * (suggPos.x + 1) + 1.f, _gridSize * (suggPos.y + 1) + 1.f, _circleSize, turn, SUGGESTION);
-    }
+	}
 
 	if (winner != 0){
 		sf::Text boardResult(_fontSmall, winner == 1 ? "White win!" : "Black win!", 45);
 		sf::FloatRect resultBounds = boardResult.getLocalBounds();
 		boardResult.setOrigin({resultBounds.position.x + resultBounds.size.x * 0.5f,
-			resultBounds.position.y + resultBounds.size.y * 0.5f});
+				resultBounds.position.y + resultBounds.size.y * 0.5f});
 		float boardCenter = _gridSize * (SIZE + 2.f) * 0.5f;
 		boardResult.setPosition({boardCenter - 1.f, boardCenter + 3.f});
 		boardResult.setFillColor(sf::Color::Black);
@@ -250,6 +253,6 @@ void UI::draw(const std::vector<std::vector<uint8_t>>& board,
 		float textY = robotY + 710.f * scale - bounds.position.y - bounds.size.y * 0.5f;
 		drawWinningText(winningMessage, textSize, textX, textY);
 	}
-	
+
 	_window.display();
 }
