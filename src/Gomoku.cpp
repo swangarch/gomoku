@@ -49,6 +49,7 @@ Position Gomoku::_gomokuSolver(){
 	auto end = std::chrono::high_resolution_clock::now();
 	double duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
 	execTime = duration / 1e3;
+	//std::cout << "PV: " << _solver.getLastPV() << '\n';
 
 	std::cout << GREEN << "Solver: completed depth " << _solver.getLastDepth()
 		<< ", traversed nodes " << _solver.getLastNodes()

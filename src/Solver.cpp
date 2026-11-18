@@ -72,15 +72,6 @@ const std::array<Pattern, 6561>& Solver::patterns()
 	return table;
 }
 
-void Solver::setTimeLimit(int milliseconds)
-{
-	_timeLimitMs = std::max(1, milliseconds);
-}
-void Solver::setNodeLimit(uint64_t nodes)
-{
-	_nodeLimit = nodes;
-}
-
 void Solver::_load(const Rules::Board& board, int turn, const std::array<int, 2>& captures)
 {
 	_board.assign(SIZE, std::vector<uint8_t>(SIZE));
@@ -199,7 +190,7 @@ Solver::Features Solver::_features(int index, int player) const
 			int cell = 2;
 			if (Rules::isOnBoard(nx, ny))
 				cell = _board[nx][ny] == EMPTY ? 0 : _board[nx][ny] == player ? 1 : 2;
-			code += cell * power3[digit++];
+			code += cell * pow(3, digit);
 		}
 		const auto& p = table[code];
 		f.score += p.score;
@@ -328,21 +319,26 @@ Solver::MoveList Solver::_generateMoves(int player, int ply)
 	{
 		if ((index & 15) == 0 && _timeUp()) return result;
 		if (_board[index / SIZE][index % SIZE] || !_neighbors[index]) continue;
+
 		const Features attack = _features(index, player);
 		const Features defense = _features(index, opponent);
+
 		if (_wins(index, opponent, defense)) { threatened = true; opponentWins.push_back(index); }
 		if (!attack.legal) continue;
 		if (_wins(index, player, attack)) wins.push_back({index, WIN, true});
-		const bool forcing = attack.fours || attack.five ||
-			(attack.captured && _captures[player - 1] + attack.captured >= 8);
+
+		const bool forcing = attack.fours || attack.five || (attack.captured && _captures[player - 1] + attack.captured >= 8);
 		int score = 2 * attack.score + (defense.legal ? defense.score : 0);
 		score += attack.captured * (2000 + 1000 * _captures[player - 1]);
+
 		if (defense.legal) score += defense.captured * (1000 + 800 * _captures[opponent - 1]);
 		score += std::min(15000, _history[player - 1][index]);
 		if (ply < MAX_PLY && (_killers[ply][0] == index || _killers[ply][1] == index)) score += 16000;
 		score -= std::abs(index / static_cast<int>(SIZE) - 9) + std::abs(index % static_cast<int>(SIZE) - 9);
+
 		if (forcing) score += FORCE;
 		else if (attack.captured) score += CAPTURE;
+
 		result.moves.push_back({index, score, forcing, attack.captured != 0});
 	}
 	if (!wins.empty()) {
@@ -370,14 +366,12 @@ Solver::MoveList Solver::_generateMoves(int player, int ply)
 	}
 	std::sort(result.moves.begin(), result.moves.end(), [](const Move& a, const Move& b){
 			return a.score != b.score ? a.score > b.score : a.index < b.index;});
-	//std::cout << "generated " << result.moves.size() << " moves" << std::endl;
 	return result;
 }
 
 bool Solver::_timeUp()
 {
 	if (_aborted) return true;
-	if (_nodeLimit && _nodes >= _nodeLimit) _aborted = true;
 	if (std::chrono::steady_clock::now() - _start >= std::chrono::milliseconds(_timeLimitMs)) _aborted = true;
 	return _aborted;
 }

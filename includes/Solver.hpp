@@ -23,7 +23,6 @@ class Solver {
 	public:
 		enum Cell { EMPTY = 0, BLACK = 1, WHITE = 2 };
 		static constexpr int directions[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
-		static constexpr int power3[8] = {1, 3, 9, 27, 81, 243, 729, 2187};
 		static constexpr unsigned int SIZE = Rules::SIZE;
 		static constexpr unsigned int CELLS = SIZE * SIZE;
 		static constexpr int CAPTURE_TO_WIN = Rules::CAPTURE_TO_WIN;
@@ -37,20 +36,18 @@ class Solver {
 		static constexpr int THREE = 4000;
 		static constexpr int FORCE = 1000000;
 		static constexpr int CAPTURE = 500000;
-		int _rootPlayer = 1;
+		int					_rootPlayer = 1;
+		Rules::Board		_board;
 
 		Solver();
 		Position		solve(const Rules::Board& board, int turn, const std::array<int, 2>& captures);
 		static uint64_t	mix(uint64_t x);
 		static const std::array<Pattern, 6561>& patterns();
-		void setTimeLimit(int milliseconds);
-		void setNodeLimit(uint64_t nodes);
 		unsigned int getLastDepth() const;
 		unsigned long long getLastNodes() const;
 		int getLastScore() const;
 		std::string getLastPV() const;
 		int _evaluate() const;
-		Rules::Board _board;
 
 	private:
 		struct Features {
