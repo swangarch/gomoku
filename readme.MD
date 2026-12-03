@@ -1,51 +1,46 @@
 # Gomoku
 
-Gomoku is a five-in-a-row game with two-player and AI modes. The AI uses the Minimax algorithm.
-
-## Special rules
-
-- **Capture:** Surround two adjacent opponent stones to capture them. Capture 10 stones to win. A five-in-a-row can still be defended if the opponent can break it by capturing.
-- **Double three:** A move that creates two open threes at once is forbidden for both players.
+A 19×19 Gomoku game for two local players or one player against the AI.
 
 ![Gomoku gameplay](visual/image.png)
 
-## Build
+## How to play
 
-Requires a C++20 compiler, Make, and SFML 3.
-
-### macOS (Homebrew)
+You need a C++20 compiler, Make, and SFML 3. From the project directory:
 
 ```sh
-make install-mac
+brew install sfml   # macOS
+make install-linux  # Linux (x86-64)
 make
+./Gomoku            # Two players
+./Gomoku --ai       # Play against the AI
 ```
 
-### Linux
+Click an empty intersection to place a stone. White goes first. Press `A` to toggle the AI, `S` to toggle move suggestions, or `R` to reset the board. The game tracks captures and round wins.
 
-```sh
-make install-linux
-make
-```
+## Basic Rule
 
-### Build commands
+Get five or more stones in a row horizontally, vertically, or diagonally.
 
-```sh
-make        # Build
-make re     # Rebuild
-make clean  # Remove object files
-make fclean # Remove object files and executable
-```
+## Additional Rules
 
-## Usage
+- Trap two adjacent opponent stones between two of your own on a straight line to capture them. Capture ten stones to win.
+- If the opponent can break your five-in-a-row with a capture on their next move, play continues.
+- Creating two open threes with one move is forbidden for both players. A capture that reaches ten stones wins immediately.
 
-Two-player mode:
+## AI
 
-```sh
-./Gomoku
-```
+The AI uses recursive minimax with alpha-beta pruning and a transposition table. It starts at a depth of one move and repeats the search at increasing depths (iterative deepening). It scores positions using line patterns and captures.
 
-Play against AI:
+Each move has a 500 ms search budget. The solver searches nearby moves, prioritizes immediate threats and captures, and limits the number of quiet moves it explores. This lets it search deeper in the time available, at the cost of sometimes missing quieter moves. When time runs out, it keeps the best move from the last completed depth.
 
-```sh
-./Gomoku --ai
-```
+## Contributors
+
+This project is made by
+
+- [swangarch](https://github.com/swangarch) (gameplay and UI)
+- [Roychrltt](https://github.com/Roychrltt) (AI algorithm)
+
+## License
+
+The project code is licensed under the [MIT License](LICENSE).
